@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CARtilha — Cadastro Ambiental Rural simplificado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/jspdf@2/dist/jspdf.umd.min.js"></script>
+<style>
+  @font-face{font-family:'Rawline';font-weight:400;font-display:swap;src:url('https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/rawline-400.woff2') format('woff2');}
+  @font-face{font-family:'Rawline';font-weight:600;font-display:swap;src:url('https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/rawline-600.woff2') format('woff2');}
+  @font-face{font-family:'Rawline';font-weight:700;font-display:swap;src:url('https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/rawline-700.woff2') format('woff2');}
+  :root{
+    --blue:#1351B4;--blue-dark:#0C326F;--blue-10:#e8eefb;--blue-5:#f3f6fd;
+    --yellow:#FFCD07;--green:#168821;--green-bg:#e3f5e1;--red:#E52207;--red-bg:#fbeae9;--warn-bg:#fff8e6;
+    --ink:#1B1B1B;--ink-2:#555;--line:#CCC;--line-soft:#E6E6E6;--bg:#f8f8f8;--surface:#fff;
+    --display:'Rawline','Raleway',sans-serif;--body:'Raleway',system-ui,sans-serif;
+    --num:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+  h1,h2,h3,.display{font-family:var(--display)}
+  a{color:var(--blue)}
+  .gov-bar{height:4px;background:linear-gradient(90deg,var(--green) 0 25%,var(--yellow) 25% 50%,var(--blue) 50% 75%,#2670e8 75% 100%)}
+  .gov-header{background:var(--surface);border-bottom:1px solid var(--line-soft)}
+  .gov-header .in{max-width:1200px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+  .gov-logo{font-family:var(--display);font-weight:700;font-size:20px;color:var(--blue)}
+  .cartilha-brand{display:flex;align-items:center;gap:8px;padding-left:14px;border-left:1px solid var(--line)}
+  .cartilha-brand img{height:28px;width:auto;display:block}
+  .cb-name{font-family:var(--display);font-weight:700;font-size:19px;color:var(--green)}
+  .cb-name .cb-car{color:var(--clay,#B9512A)}
+  .gov-logo b{color:var(--ink)}
+  .gov-header .sys{font-size:13px;color:var(--ink-2);border-left:1px solid var(--line);padding-left:14px}
+  .crumb{max-width:1200px;margin:0 auto;padding:14px 20px 0;font-size:13px;color:var(--ink-2)}
+  .crumb span{color:var(--ink)}
+  .shell{max-width:1200px;margin:0 auto;padding:8px 20px 70px;display:grid;grid-template-columns:1fr 350px;gap:26px}
+  @media(max-width:940px){.shell{grid-template-columns:1fr}}
+
+  .steps{display:flex;margin:16px 0 22px;overflow-x:auto;padding-bottom:6px}
+  .steps::-webkit-scrollbar{height:0}
+  .stp{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;min-width:112px;position:relative;cursor:pointer;background:none;border:none;font-family:var(--body)}
+  .stp .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--line);color:var(--ink-2);z-index:1;transition:.2s}
+  .stp .t{font-size:12px;margin-top:7px;color:var(--ink-2);text-align:center;font-weight:600}
+  .stp:not(:last-child):after{content:"";position:absolute;top:15px;left:50%;width:100%;height:2px;background:var(--line)}
+  .stp.done .n{background:var(--blue);border-color:var(--blue);color:#fff}.stp.done:after{background:var(--blue)}
+  .stp.active .n{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px var(--blue-10)}.stp.active .t{color:var(--blue)}
+
+  .card{background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+  .card .pad{padding:26px 28px}
+  @media(max-width:560px){.card .pad{padding:20px}}
+  .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);font-weight:700}
+  h1.title{font-size:30px;line-height:1.15;margin:8px 0 4px;font-weight:700}
+  h1.title em{font-style:normal;color:var(--blue)}
+  .sub{color:var(--ink-2);font-size:16px;margin:0 0 18px}
+  .msgbox{display:flex;gap:12px;padding:14px 16px;border-radius:6px;border-left:4px solid;margin:16px 0;font-size:15px}
+  .msgbox.info{background:var(--blue-5);border-color:var(--blue)}
+  .msgbox.warn{background:var(--warn-bg);border-color:var(--yellow)}
+  .msgbox.ok{background:var(--green-bg);border-color:var(--green)}
+  .msgbox .ic{font-weight:800;flex:none}
+
+  .sub-step{border:1px solid var(--line-soft);border-radius:8px;margin:14px 0;overflow:hidden}
+  .sub-step>.head{display:flex;align-items:center;gap:12px;padding:13px 18px;background:#fafafa;border-bottom:1px solid var(--line-soft)}
+  .sub-step .num{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+  .sub-step .head h3{margin:0;font-size:17px}
+  .sub-step .bod{padding:16px 18px}
+
+  .autobadge{display:inline-flex;align-items:center;gap:8px;background:var(--green-bg);color:var(--green);font-weight:700;font-size:13px;padding:6px 12px;border-radius:100px;margin-bottom:14px}
+  .autobadge .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:8px;overflow:hidden}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .cell{background:#fff;padding:14px 16px}
+  .cell .k{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);font-weight:700}
+  .cell .v{font-family:var(--display);font-size:19px;font-weight:600;margin-top:3px}
+
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:8px;overflow:hidden}
+  @media(max-width:560px){.nums{grid-template-columns:1fr}}
+  .nums .b{background:#fff;padding:14px 16px}
+  .nums .b .k{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+  .nums .b .v{font-family:var(--display);font-size:26px;font-weight:700;margin-top:2px}
+  .nums .b.def .v{color:var(--red)}.nums .b.ok .v{color:var(--green)}
+  .bar{height:18px;border-radius:5px;background:#eef0f2;overflow:hidden;display:flex;margin:14px 0 6px;border:1px solid var(--line-soft)}
+  .bar .have{background:var(--green);width:0;transition:width 1s ease}
+  .bar .gap{background:repeating-linear-gradient(45deg,#f6c9c2,#f6c9c2 6px,#fbe0dc 6px,#fbe0dc 12px);flex:1}
+  .legend{font-size:13px;color:var(--ink-2);display:flex;gap:16px;flex-wrap:wrap}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+
+  .q-translate{background:var(--blue-5);border:1px solid var(--blue-10);border-radius:8px;padding:16px 18px;margin-top:6px}
+  .q-translate .orig{font-size:13px;color:var(--ink-2);margin-bottom:8px}
+  .q-translate .orig code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:#7a3b14;font-family:var(--body)}
+  .q-translate .plain{font-size:18px;font-weight:700;margin-bottom:14px}
+  .radio{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;border:1.5px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;margin-bottom:9px;transition:.15s}
+  .radio:hover{border-color:var(--blue)}
+  .radio.sel{border-color:var(--blue);background:var(--blue-5);box-shadow:0 0 0 2px var(--blue-10)}
+  .radio .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:2px;display:grid;place-items:center}
+  .radio.sel .dot:after{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue)}
+  .radio.sel .dot{border-color:var(--blue)}
+  .radio .lbl b{display:block}.radio .lbl span{font-size:13.5px;color:var(--ink-2)}
+
+  .seein{display:inline-flex;align-items:center;gap:7px;margin-top:8px;background:none;border:1px dashed var(--blue);color:var(--blue);font-family:var(--body);font-weight:700;font-size:13px;border-radius:100px;padding:6px 12px;cursor:pointer}
+  .seein:hover{background:var(--blue-5)}
+
+  .cpf-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .field label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+  input.cpf{font-family:var(--display);font-size:24px;letter-spacing:.5px;width:280px;max-width:100%;padding:12px 14px;border:1.5px solid var(--ink);border-radius:6px}
+  input.cpf:focus{outline:3px solid var(--yellow);outline-offset:1px;border-color:var(--blue)}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .pill{font-size:13px;font-weight:600;border:1.5px dashed var(--blue);color:var(--blue);background:#fff;border-radius:100px;padding:7px 13px;cursor:pointer}
+  .pill:hover{background:var(--blue-5)}
+
+  .todo{list-style:none;margin:6px 0 0;padding:0}
+  .todo li{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line-soft);font-size:15px}
+  .todo li:last-child{border:none}.todo .mark{color:var(--blue);font-weight:800;flex:none}
+
+  .seal{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14px;padding:8px 16px;border-radius:100px;margin-bottom:6px}
+  .seal.regular{background:var(--green-bg);color:var(--green)}
+  .seal.pendencias{background:var(--warn-bg);color:#8a5d0f}
+  .seal.irregular{background:var(--red-bg);color:var(--red)}
+  .seal .ic{width:9px;height:9px;border-radius:50%;background:currentColor}
+  .panel{border:1px solid var(--line-soft);border-radius:8px;padding:16px 18px;margin-top:14px}
+  .panel h3{font-size:16px;margin:0 0 6px}.panel p{margin:0;color:var(--ink-2);font-size:14.5px}
+  .sncr-help{display:flex;gap:14px;align-items:flex-start;background:var(--blue-5);border:1px solid var(--blue-10);border-radius:10px;padding:16px 18px;margin:16px 0}
+  .sncr-ic{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-family:var(--display);flex:none;font-size:17px}
+  .sncr-help h3{margin:0 0 5px;font-size:16px}
+  .sncr-help p{margin:0 0 10px;font-size:14.5px;color:var(--ink-2)}
+  .sncr-help code{font-family:var(--num);background:#fff;border:1px solid var(--blue-10);border-radius:4px;padding:1px 6px;color:var(--blue);font-size:13px}
+  .sncr-help .seein{margin:0}
+
+  .benefits{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:560px){.benefits{grid-template-columns:1fr}}
+  .bcol{background:var(--green-bg);border-radius:8px;padding:16px 18px}
+  .bcol.b2{background:var(--blue-5)}
+  .bcol h4{margin:0 0 9px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--green)}
+  .bcol.b2 h4{color:var(--blue)}
+  .bcol ul{margin:0;padding-left:18px;font-size:14.5px}.bcol li{margin-bottom:6px}
+
+  .mapwrap{border:1px solid var(--line-soft);border-radius:8px;overflow:hidden;background:#eef3ee;position:relative}
+  .mapwrap svg{display:block;width:100%;height:230px}
+  .mapwrap .tagmap{position:absolute;left:12px;top:12px;background:#fff;border:1px solid var(--line-soft);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--green)}
+
+  .actions{display:flex;justify-content:space-between;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line-soft)}
+  .btn{font-family:var(--body);font-weight:700;font-size:15px;border-radius:100px;padding:11px 22px;cursor:pointer;border:1.5px solid transparent;transition:.15s}
+  .btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:var(--blue-dark)}
+  .btn.ghost{background:#fff;color:var(--blue);border-color:var(--blue)}.btn.ghost:hover{background:var(--blue-5)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+  .assist{position:sticky;top:16px;align-self:start}
+  @media(max-width:940px){.assist{position:static}}
+  .assist .card{display:flex;flex-direction:column;height:calc(100vh - 90px);max-height:640px}
+  .assist .top{background:var(--blue);color:#fff;border-radius:8px 8px 0 0;padding:13px 16px;display:flex;align-items:center;gap:11px}
+  .assist .av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--blue);display:grid;place-items:center;font-weight:800;flex:none;overflow:hidden}
+  .assist .av img{width:100%;height:100%;object-fit:cover}
+  .assist .top b{font-family:var(--display);font-size:16px;display:block}
+  .assist .top small{font-size:12px;opacity:.85}
+  .assist .stream{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:11px;background:#fbfcfe}
+  .bubble{font-size:14.5px;line-height:1.45;padding:11px 14px;border-radius:12px;max-width:92%;animation:pop .3s ease}
+  .bubble.bot{background:#fff;border:1px solid var(--line-soft);border-top-left-radius:3px;align-self:flex-start}
+  .bubble.me{background:var(--blue);color:#fff;border-top-right-radius:3px;align-self:flex-end}
+  .bubble b{color:var(--blue)}.bubble.me b{color:#fff}
+  .assist .quick{padding:11px;border-top:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:7px;background:#fff;border-radius:0 0 8px 8px}
+  .assist .quick button{font-family:var(--body);font-size:13px;font-weight:600;border:1.5px solid var(--line);background:#fff;color:var(--blue);border-radius:100px;padding:7px 12px;cursor:pointer}
+  .assist .quick button:hover{border-color:var(--blue);background:var(--blue-5)}
+  .voicebar{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line-soft);background:#fff;flex-wrap:wrap}
+  .voice-btn{font-family:var(--body);font-weight:700;font-size:14px;border:none;border-radius:100px;padding:9px 16px;cursor:pointer;background:var(--green);color:#fff;display:inline-flex;align-items:center;gap:8px}
+  .voice-btn:hover{filter:brightness(.95)}
+  .voice-btn.live{background:var(--red);animation:vpulse 1.5s infinite}
+  .voice-status{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .voice-status.listening{color:var(--green)}
+  .voice-status.speaking{color:var(--blue)}
+  @keyframes vpulse{0%,100%{box-shadow:0 0 0 0 rgba(229,34,7,.45)}50%{box-shadow:0 0 0 7px rgba(229,34,7,0)}}
+  .chatbar{display:flex;gap:8px;padding:11px 12px;border-top:1px solid var(--line-soft);background:#fff;border-radius:0 0 8px 8px}
+  .chatbar input{flex:1;border:1.5px solid var(--line);border-radius:100px;padding:9px 14px;font-family:var(--body);font-size:14px}
+  .chatbar input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-10)}
+  .chatbar button{border:none;background:var(--blue);color:#fff;border-radius:50%;width:38px;height:38px;cursor:pointer;font-size:15px;flex:none}
+  .chatbar button:hover{background:var(--blue-dark)}
+  .remind-link{background:none;border:none;color:var(--blue);font-family:var(--body);font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .remind-link:hover{color:var(--blue-dark)}
+  @media(max-width:560px){.remind-link{display:none}}
+  /* views: login / hub / listar */
+  .view{display:none;max-width:1000px;margin:0 auto;padding:36px 20px 80px}
+  .authview{min-height:62vh;place-items:center}
+  .authview.on{display:grid}
+  .card.auth{max-width:520px;width:100%}
+  .authform{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+  .authform input{font-size:18px;padding:13px 16px;border:1.5px solid var(--ink);border-radius:8px;width:300px;max-width:100%}
+  .authform input:focus{outline:3px solid var(--yellow);outline-offset:1px;border-color:var(--blue)}
+  .hub-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+  @media(max-width:640px){.hub-cards{grid-template-columns:1fr}}
+  .hub-card{text-align:left;background:var(--surface);border:1.5px solid var(--line-soft);border-radius:14px;padding:26px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:.18s;font-family:var(--body)}
+  .hub-card:hover{border-color:var(--blue);box-shadow:0 14px 32px -16px rgba(19,81,180,.5);transform:translateY(-2px)}
+  .hub-card .hc-ic{font-size:30px}
+  .hub-card b{font-family:var(--display);font-size:21px}
+  .hub-card small{color:var(--ink-2);font-size:14.5px;line-height:1.5}
+  .hub-card .hc-go{color:var(--blue);font-weight:700;font-size:14px;margin-top:6px}
+  .view-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .list-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  @media(max-width:640px){.list-grid{grid-template-columns:1fr}}
+  .list-card{text-align:left;background:var(--surface);border:1.5px solid var(--line-soft);border-radius:12px;padding:18px 20px;cursor:pointer;transition:.15s;font-family:var(--body)}
+  .list-card:hover{border-color:var(--blue);box-shadow:0 10px 26px -16px rgba(19,81,180,.5)}
+  .list-card .lc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .list-card .lc-top b{font-family:var(--display);font-size:18px}
+  .list-card .lc-meta{color:var(--ink-2);font-size:14px;margin-top:4px}
+  .list-card .lc-rl{font-size:14px;margin-top:8px;font-weight:600}
+  /* tela de detalhe do imóvel + mapa */
+  .detail-map{height:340px;border-radius:12px;overflow:hidden;border:1px solid var(--line-soft);margin:16px 0;position:relative;background:#eef3ee}
+  .map-fallback{font-size:14px;color:var(--ink-2)}
+  .map-layers{position:absolute;top:10px;left:10px;z-index:5;background:#fff;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.22);padding:9px 11px;font-size:12.5px;display:flex;flex-direction:column;gap:5px;font-family:var(--body)}
+  .map-layers label{display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink);font-weight:600}
+  .map-layers input{accent-color:var(--green)}
+  .dt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.dt-grid{grid-template-columns:1fr}}
+  .dt-card{background:#fff;border:1px solid var(--line-soft);border-radius:12px;padding:18px 20px}
+  .dt-card h3{margin:0 0 12px;font-size:16px;font-family:var(--display)}
+  .dt-list{margin:0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+  .dt-list li{margin-bottom:8px}
+  .dt-rows{display:flex;flex-direction:column;gap:8px}
+  .dt-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line-soft);padding-bottom:7px;font-size:14.5px}
+  .dt-row:last-child{border:none;padding-bottom:0}
+  .dt-k{color:var(--ink-2)}.dt-v{font-weight:600;font-family:var(--num);text-align:right}
+  /* cruzamento de dados (lógica da solução) */
+  .xref-sources{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 6px}
+  @media(max-width:640px){.xref-sources{grid-template-columns:1fr 1fr}}
+  .xsrc{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line-soft);border-radius:10px;padding:11px 13px;opacity:0;transform:translateY(8px);animation:rise .5s forwards}
+  .xsrc .xs-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--blue-5);color:var(--blue);flex:none}
+  .xsrc .xs-ic svg{width:20px;height:20px}
+  .xsrc b{font-family:var(--display);font-size:14px;display:block}
+  .xsrc small{color:var(--ink-2);font-size:11px}
+  .xsrc .xs-ck{margin-left:auto;color:var(--green);display:grid;place-items:center}
+  .xsrc .xs-ck svg{width:18px;height:18px}
+  .xref-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+  .xref-item{display:block;width:100%;text-align:left;font-family:var(--body);color:inherit;cursor:pointer;background:#fff;border:1px solid var(--line-soft);border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px;opacity:0;transform:translateY(8px);animation:rise .5s forwards;transition:border-color .15s,box-shadow .15s}
+  .xref-item:hover{border-color:var(--blue);box-shadow:0 8px 22px -14px rgba(19,81,180,.55)}
+  .xi-head{display:flex;align-items:center;gap:9px;font-size:15.5px}
+  .xi-more{margin-left:auto;color:var(--blue);font-weight:700;font-size:13px;white-space:nowrap}
+  .xi-dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .xi-dot.ok{background:var(--green)}.xi-dot.warn{background:var(--yellow)}
+  .xi-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0 0;font-size:14px;color:var(--ink)}
+  .xi-pill{background:var(--blue-5);border:1px solid var(--blue-10);color:var(--blue);font-weight:600;border-radius:100px;padding:4px 11px;white-space:nowrap}
+  .xi-arr{color:var(--blue);font-weight:800}
+  .xi-res{color:var(--ink-2)}
+  .xi-benef{display:flex;gap:8px;align-items:flex-start;margin-top:10px;background:var(--green-bg);border-radius:8px;padding:9px 12px;font-size:14px}
+  .bicon{width:16px;height:16px;color:var(--green);flex:none;margin-top:2px}
+  .tag-blue{background:var(--blue-5)!important;color:var(--blue)!important}
+  .xpassos{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+  .xpassos li{margin-bottom:8px}
+  @keyframes rise{to{opacity:1;transform:none}}
+  /* campos editáveis + tooltip */
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  @media(max-width:560px){.fields{grid-template-columns:1fr}}
+  .fields .cell{background:#fff;border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px}
+  .cell-input{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;color:var(--ink);border:1px solid transparent;border-radius:6px;padding:5px 8px;margin:3px -4px 0;width:calc(100% + 8px);background:transparent;transition:.15s}
+  .cell-input:hover{border-color:var(--line)}
+  .cell-input:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 2px var(--blue-10)}
+  select.cell-input{cursor:pointer;-webkit-appearance:none;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%231351B4'%3E%3Cpath d='M6 9 1 4h10z'/%3E%3C/svg%3E") no-repeat right 6px center}
+  .tip{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--blue-10);color:var(--blue);font-size:11px;font-weight:700;font-style:italic;cursor:help;position:relative;margin-left:4px;vertical-align:middle}
+  .uha{border-bottom:1px dotted currentColor;cursor:help;position:relative;font-size:.6em;font-weight:600;opacity:.8;vertical-align:baseline}
+  .tip::after,.uha::after{content:attr(data-tip);position:absolute;left:0;top:165%;background:var(--ink);color:#fff;font-weight:500;font-style:normal;font-size:12.5px;line-height:1.45;letter-spacing:normal;text-transform:none;padding:9px 12px;border-radius:8px;width:240px;max-width:62vw;box-shadow:0 12px 26px -10px rgba(0,0,0,.55);opacity:0;visibility:hidden;transform:translateY(-4px);transition:.15s;z-index:60;pointer-events:none;white-space:normal}
+  .tip:hover::after,.tip:focus::after,.uha:hover::after,.uha:focus::after{opacity:1;visibility:visible;transform:none}
+  .numedit{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;width:92px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:inherit;background:#fff}
+  .numedit:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-10)}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block;margin:0 1px;animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+
+  .backdrop{position:fixed;inset:0;background:rgba(12,50,111,.45);backdrop-filter:blur(2px);z-index:40;display:none;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .35s}
+  .backdrop.open{display:flex}.backdrop.show{opacity:1}
+  .closeup{background:#fff;border-radius:10px;max-width:580px;width:100%;overflow:hidden;transform:scale(.9);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.2),opacity .4s}
+  .backdrop.show .closeup{transform:scale(1);opacity:1}
+  .closeup .ch{padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center}
+  .closeup .ch .tag{background:var(--red-bg);color:var(--red);font-size:12px;font-weight:700;padding:4px 10px;border-radius:100px;text-transform:uppercase;letter-spacing:.04em}
+  .closeup .ch button{border:none;background:none;font-size:22px;cursor:pointer;color:var(--ink-2);line-height:1}
+  .closeup .cb{padding:22px}
+  .replica{border:1px solid #d8d8d8;border-radius:4px;padding:16px;background:#fdfdfd;position:relative;transform:scale(1.03);transform-origin:left center}
+  .replica .ghost-check{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .replica .ghost-check:last-child{margin-bottom:0}
+  .replica .box{width:18px;height:18px;border:1px solid #9a9a9a;border-radius:2px;flex:none;margin-top:2px}
+  .replica .gtext{font-size:13.5px;color:#444}
+  .replica .gfield{border:1px solid #bbb;border-radius:3px;padding:7px 9px;color:#999;background:#fff;font-size:13px;margin-top:4px}
+  .replica .lens{position:absolute;right:12px;top:10px;font-size:18px;opacity:.5}
+  .vs{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:13px;color:var(--ink-2)}
+  .vs .arrow{color:var(--blue);font-weight:800}
+  .trans{background:var(--green-bg);border-left:4px solid var(--green);border-radius:0 6px 6px 0;padding:13px 15px}
+  .trans b{color:var(--green)}
+  .closeup .explain{margin-top:14px;font-size:14.5px;color:var(--ink-2)}
+  /* progress (Stripe-style) */
+  .progress-wrap{margin:18px 0 2px}
+  .progress-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .progress-head .lab{font-size:13px;font-weight:700;color:var(--ink)}
+  .progress-head .pct{font-size:13px;font-weight:700;color:var(--blue);font-family:var(--display)}
+  .progress-track{height:8px;background:#eef0f5;border-radius:100px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--blue),#2670e8);border-radius:100px;transition:width .85s cubic-bezier(.3,.9,.3,1)}
+  /* números formalizados (mono, tabular) */
+  .nums .b .v,.pct,input.cpf,.cell .v{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:0}
+  .nums .b .v{font-weight:600}
+  /* tour / coach-marks */
+  .tour-layer{position:fixed;inset:0;z-index:60;display:none}
+  .tour-layer.on{display:block}
+  .tour-ring{position:fixed;border:2.5px solid var(--yellow);border-radius:10px;box-shadow:0 0 0 9999px rgba(12,32,67,.6);transition:all .35s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+  .tour-svg{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:61}
+  .tour-line{stroke:var(--yellow);stroke-width:2.5;stroke-dasharray:6 5;animation:dash 20s linear infinite}
+  .tour-dot{fill:var(--yellow)}
+  .tour-card{position:fixed;width:300px;max-width:88vw;background:#fff;border-radius:12px;box-shadow:0 24px 60px -14px rgba(0,0,0,.55);padding:18px;z-index:63}
+  .tour-card .step-n{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
+  .tour-card h4{font-family:var(--display);margin:6px 0 7px;font-size:17px}
+  .tour-card p{margin:0 0 14px;font-size:14px;color:var(--ink-2);line-height:1.5}
+  .tour-card .tnav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .tour-card .dots{display:flex;gap:5px}
+  .tour-card .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .tour-card .dots i.on{background:var(--blue)}
+  .tour-card .tbtns{display:flex;gap:8px;align-items:center}
+  .tour-card button{font-family:var(--body);font-weight:700;font-size:13px;border-radius:100px;padding:8px 14px;cursor:pointer;border:1.5px solid transparent}
+  .tour-card .skip{background:none;color:var(--ink-2);border:none;padding:8px 4px}
+  .tour-card .prevb{background:#fff;color:var(--blue);border-color:var(--line)}
+  .tour-card .nextb{background:var(--blue);color:#fff}
+  .btn-tour{display:inline-flex;align-items:center;gap:7px;background:var(--warn-bg);border:1px solid var(--yellow);color:#8a5d0f;font-family:var(--body);font-weight:700;font-size:13px;border-radius:100px;padding:7px 13px;cursor:pointer;margin:0 0 14px}
+  .btn-tour:hover{filter:brightness(.97)}
+  @keyframes dash{to{stroke-dashoffset:-1000}}
+  /* skeleton */
+  .skel{background:linear-gradient(90deg,#ececec 25%,#f6f6f6 37%,#ececec 63%);background-size:400% 100%;animation:shimmer 1.4s infinite;border-radius:6px}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  /* cpf inline validation */
+  .field .val{font-size:13px;margin-top:7px;font-weight:600;display:none;align-items:center;gap:6px}
+  .field.ok .val.ok{display:flex;color:var(--green)}
+  .field.err .val.err{display:flex;color:var(--red)}
+  input.cpf.ok{border-color:var(--green)}
+  input.cpf.ok:focus{outline-color:var(--green)}
+  input.cpf.err{border-color:var(--red)}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.4}}
+</style>
+</head>
+<body>
+  <div class="gov-bar"></div>
+  <header class="gov-header"><div class="in">
+    <span class="gov-logo">gov<b>.br</b></span>
+    <span class="cartilha-brand"><img src="img/logo.svg" alt="CARtilha"/><span class="cb-name"><b class="cb-car">CAR</b>tilha</span></span>
+    <span class="sys">Cadastro Ambiental Rural — CAR</span>
+  </div></header>
+  <nav class="crumb" id="crumb"><a href="#" id="crumbHome">Início</a> › <a href="#">Cadastrar imóvel</a> › <span id="crumbStep">Identificação</span></nav>
+
+  <section id="loginView" class="view authview">
+    <div class="card auth"><div class="pad">
+      <p class="eyebrow">Acesso ao CAR</p>
+      <h1 class="title">Entre com <em>um clique</em>.</h1>
+      <p class="sub">Sem senha pra decorar. Diga seu nome e e-mail — a gente entra simples assim.</p>
+      <form id="loginForm" class="authform">
+        <div class="field"><label for="nome">Como prefere ser chamado?</label><input id="nome" type="text" autocomplete="given-name" placeholder="Seu nome" required/></div>
+        <div class="field"><label for="email">Seu e-mail</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" required/></div>
+        <button class="btn primary" type="submit" style="padding:13px 24px">Entrar →</button>
+      </form>
+      <p class="hint" style="margin-top:16px">Demonstração: nenhum e-mail é enviado e nada é guardado em servidor.</p>
+    </div></div>
+  </section>
+
+  <section id="hubView" class="view">
+    <p class="eyebrow">Olá 👋</p>
+    <h1 class="title">Bem-vindo, <em id="hubUser">você</em>. <button class="seein" id="editNameBtn" style="margin:0 0 0 4px;font-size:13px">✎ editar nome</button></h1>
+    <p class="sub">O que você quer fazer agora?</p>
+    <div class="hub-cards">
+      <button class="hub-card" id="goListar"><span class="hc-ic">📋</span><b>Meus imóveis</b><small>Veja os imóveis cadastrados e a situação ambiental de cada um.</small><span class="hc-go">Ver lista →</span></button>
+      <button class="hub-card" id="goCadastrar"><span class="hc-ic">➕</span><b>Cadastrar imóvel</b><small>Registre um novo imóvel no CAR, com a Aurora te guiando por voz.</small><span class="hc-go">Começar →</span></button>
+    </div>
+    <button class="seein" id="logoutBtn" style="margin-top:20px">Sair</button>
+  </section>
+
+  <section id="listView" class="view">
+    <div class="view-head"><div><p class="eyebrow">Meus imóveis</p><h1 class="title">Seus imóveis no CAR</h1></div><button class="btn primary" id="listNovo">➕ Cadastrar novo</button></div>
+    <div id="listGrid" class="list-grid"></div>
+    <button class="seein" id="listBack" style="margin-top:18px">← Voltar ao início</button>
+  </section>
+
+  <section id="detailView" class="view">
+    <button class="seein" id="detailBack" style="margin-bottom:8px">← Voltar aos meus imóveis</button>
+    <div id="detailMain"></div>
+  </section>
+
+  <div class="shell" id="appView">
+    <main>
+      <div class="progress-wrap">
+        <div class="progress-head"><span class="lab">Seu cadastro</span><span class="pct" id="pct">0% concluído</span></div>
+        <div class="progress-track"><div class="progress-fill" id="pfill"></div></div>
+      </div>
+      <div class="steps" id="rail"></div>
+      <section class="card"><div class="pad" id="main"></div></section>
+      <div class="actions" id="nav" style="display:none">
+        <button class="btn ghost" id="prev">← Voltar</button>
+        <button class="remind-link" id="remindBtn">🔔 Continuar depois (lembrete por e-mail)</button>
+        <button class="btn primary" id="next">Salvar e avançar →</button>
+      </div>
+    </main>
+    <aside class="assist"><div class="card">
+      <div class="top"><span class="av"><img src="img/aurora.png" alt="Aurora"/></span><span><b>Aurora</b><small>sua assistente do cadastro</small></span></div>
+      <div class="voicebar">
+        <button class="voice-btn" id="voiceBtn"><span class="vmic">🎙</span> Falar com a Aurora</button>
+        <span class="voice-status" id="voiceStatus" aria-live="polite"></span>
+      </div>
+      <div class="stream" id="stream"></div>
+      <div class="quick" id="quick"></div>
+      <form class="chatbar" id="chatbar"><input id="chatInput" type="text" autocomplete="off" placeholder="Escreva para a Aurora…" aria-label="Escreva para a Aurora"/><button type="submit" aria-label="Enviar mensagem">➤</button></form>
+    </div></aside>
+  </div>
+
+  <div class="tour-layer" id="tourLayer" aria-hidden="true">
+    <svg class="tour-svg" id="tourSvg"><line class="tour-line" id="tourLine"/><circle class="tour-dot" id="tourDot" r="5"/></svg>
+    <div class="tour-ring" id="tourRing"></div>
+    <div class="tour-card" id="tourCard"></div>
+  </div>
+
+  <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-label="Como aparece no CAR hoje">
+    <div class="closeup"><div class="ch"><span class="tag">Como é hoje no CAR</span><button id="cuClose" aria-label="Fechar">×</button></div>
+    <div class="cb" id="cuBody"></div></div>
+  </div>
+
+<!-- ElevenLabs SDK — voz dentro do painel lateral (Aurora) -->
+<script type="module">
+  import { Conversation } from 'https://esm.sh/@elevenlabs/client';
+  let convo=null;
+  window.startVoice = async (o) => {
+    try{
+      convo = await Conversation.startSession({
+        agentId: window.CONVAI_AGENT_ID,
+        connectionType: 'websocket',
+        dynamicVariables: o.vars || {},
+        clientTools: o.clientTools || {},
+        onConnect: ()=>o.state('connected'),
+        onDisconnect: ()=>{ convo=null; o.state('ended'); },
+        onError: (m)=>o.err(m),
+        onModeChange: (m)=>o.mode(m && m.mode),
+        onMessage: (m)=>{ if(o.message) o.message(m); },
+      });
+    }catch(e){ convo=null; o.err(String((e&&e.message)||e)); }
+  };
+  window.stopVoice = async ()=>{ try{ if(convo) await convo.endSession(); } finally { convo=null; } };
+  window.sendText = (t)=>{ try{ if(convo){ convo.sendUserMessage(t); return true; } }catch(e){ console.error('sendText',e); } return false; };
+  window.sendContext = (t)=>{ try{ if(convo && convo.sendContextualUpdate){ convo.sendContextualUpdate(t); return true; } }catch(e){ console.error('sendContext',e); } return false; };
+</script>
+
+<script>
+// ====== CONFIG DE VOZ ======
+const CONVAI_AGENT_ID = "agent_9401kw7rn11je8tssye84c97s29b";
+window.CONVAI_AGENT_ID = CONVAI_AGENT_ID;
+// ===========================
+
+// ---------- dados ----------
+const PERC={amazonia_floresta:.8,amazonia_cerrado:.35,amazonia_campos:.2,demais:.2};
+const BIOMA={amazonia_floresta:"Floresta — Amazônia Legal",amazonia_cerrado:"Cerrado — Amazônia Legal",amazonia_campos:"Campos gerais — Amazônia Legal",demais:"Demais regiões do país"};
+const PROPS=[
+ {cpf:"11122233300",nascimento:"12/05/1968",proprietario:"Lucas Pereira",nomeMae:"Maria Pereira",
+  nome:"Sítio Boa Esperança",municipio:"Alvinópolis",uf:"MG",bioma:"demais",sncr:"9132511008898",cib:"—",
+  area:100,nativa:22,nascente:true,embargado:false,lat:-20.108,lon:-43.057},
+ {cpf:"44455566600",nascimento:"03/09/1972",proprietario:"Arlei Balbino",nomeMae:"Cleusa Balbino",
+  nome:"Fazenda Três Lagoas",municipio:"Sinop",uf:"MT",bioma:"amazonia_cerrado",sncr:"7781022004410",cib:"—",
+  area:200,nativa:40,nascente:false,embargado:true,lat:-11.864,lon:-55.502},
+];
+const r2=n=>Math.round(n*100)/100;
+function diag(p){const perc=PERC[p.bioma],exig=r2(p.area*perc),tem=r2(p.nativa),def=r2(Math.max(0,exig-tem));
+  const rl={perc,exig,tem,def,status:def>0?"deficit":"regular"};
+  const conf=p.embargado?"irregular":(rl.status==="deficit"?"pendencias":"regular");return{rl,conf};}
+function fmtCpf(c){return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4");}
+// "Consulta" simulada: qualquer CPF de 11 dígitos gera um imóvel realista e determinístico.
+// (Dados reais de CPF são protegidos por LGPD — não há base pública para consultar.)
+const GNOMES=["Sítio Boa Vista","Fazenda Santa Maria","Sítio Recanto","Fazenda Nova Aliança","Sítio Três Irmãos","Fazenda São José","Sítio Bela Vista","Fazenda Santa Rita","Sítio Água Limpa","Fazenda Bom Retiro"];
+const GPROP=["João Silva","Maria Oliveira","Antônio Souza","Ana Pereira","José Santos","Francisca Lima","Carlos Almeida","Luiza Costa","Pedro Rocha","Rita Fernandes"];
+const GLUGAR=[["Alvinópolis","MG","demais",-20.11,-43.06],["Unaí","MG","demais",-16.36,-46.91],["Rio Verde","GO","demais",-17.79,-50.92],["Sinop","MT","amazonia_cerrado",-11.86,-55.50],["Sorriso","MT","amazonia_cerrado",-12.54,-55.71],["Santarém","PA","amazonia_floresta",-2.44,-54.70],["Vilhena","RO","amazonia_floresta",-12.74,-60.15],["Luís Eduardo Magalhães","BA","demais",-12.09,-45.80]];
+function genProperty(dig){const n=parseInt(dig.slice(0,5))||1;
+  const lugar=GLUGAR[n%GLUGAR.length],nome=GNOMES[Math.floor(n/3)%GNOMES.length],prop=GPROP[Math.floor(n/7)%GPROP.length];
+  const area=50+(n%451),perc=PERC[lugar[2]],fator=[0.45,0.7,0.95,1.2][n%4],nativa=Math.max(0,Math.round(area*perc*fator)),ano=1955+(n%45);
+  const jit=((n%20)-10)/100;
+  return {cpf:dig,nascimento:("0"+(1+n%28)).slice(-2)+"/"+("0"+(1+n%9)).slice(-2)+"/"+ano,proprietario:prop,nomeMae:"—",
+    nome,municipio:lugar[0],uf:lugar[1],bioma:lugar[2],sncr:String(9000000000+(n*7919)%999999999),cib:"—",
+    area,nativa,nascente:(n%2===0),embargado:(n%4===0),lat:lugar[3]+jit,lon:lugar[4]+jit};}
+function lookupProperty(dig){return PROPS.find(p=>p.cpf===dig)||(dig.length>=11?genProperty(dig):null);}
+// recomendações de cuidado, vegetação e estimativa de taxas/ITR
+const VEG_NOME={amazonia_floresta:"Floresta Amazônica",amazonia_cerrado:"Cerrado",amazonia_campos:"Campos / Pampa",demais:"Mata Atlântica / demais"};
+const BIOMA_REC={
+ amazonia_floresta:["Evite qualquer novo desmatamento — a floresta densa tem proteção legal alta.","Aposte em sistemas agroflorestais (SAF): produzem sem derrubar a mata.","Mantenha corredores ecológicos entre fragmentos para a fauna circular."],
+ amazonia_cerrado:["Cuidado com o fogo: faça aceiros e só queime com autorização.","Proteja e recupere veredas e nascentes — muito sensíveis no cerrado.","Use plantio direto para conservar o solo arenoso."],
+ amazonia_campos:["Mantenha a cobertura de campos nativos, evitando sobrepastejo.","Recupere áreas degradadas com espécies nativas da região.","Proteja banhados e áreas úmidas."],
+ demais:["Proteja as matas ciliares (beira de rio e nascentes).","Recupere a Reserva Legal com mudas nativas da sua região.","Controle a erosão em pastagens com curvas de nível."],
+};
+const VTN_HA={amazonia_floresta:3500,amazonia_cerrado:9000,amazonia_campos:6000,demais:14000};
+function taxas(p){const d=diag(p);
+  const appHa=p.nascente?2:0;                       // APP aproximada (ilustrativo)
+  const isentaHa=r2(d.rl.tem+appHa);                // RL + APP são ISENTAS de ITR (Lei 9.393/96)
+  const tributavelHa=Math.max(0,r2(p.area-isentaHa));
+  const vtn=VTN_HA[p.bioma]||10000,aliquota=0.003;  // alíquota ilustrativa
+  const itr=Math.round(tributavelHa*vtn*aliquota);
+  return {appHa,isentaHa,tributavelHa,itr,deficit:d.rl.def};}
+// LÓGICA DA SOLUÇÃO: como o cruzamento com SNCR/SNIF/SIGEF/IBAMA resolve cada pendência
+const ICONS={
+ SNCR:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>',
+ SNIF:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12"/><path d="M12 12c0-5 3-8 8-8 0 5-3 8-8 8z"/><path d="M12 14C12 10 9 7 4 7c0 4 3 7 8 7z"/></svg>',
+ SIGEF:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m9 4 6 2 5-2v14l-5 2-6-2-5 2V6z"/><path d="M9 4v14M15 6v14"/></svg>',
+ IBAMA:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 7.5 7 8.6 4-1.1 7-4.1 7-8.6V6z"/></svg>',
+};
+const BENEF_ICON='<svg class="bicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const FONTE_DESC={
+ SNCR:"é o Cadastro Nacional de Imóveis Rurais, do INCRA. Identifica oficialmente sua terra: área, município e situação fundiária.",
+ SNIF:"é o Sistema Nacional de Informações Florestais. Reúne dados de vegetação e cobertura florestal do país.",
+ SIGEF:"é o Sistema de Gestão Fundiária do INCRA. Guarda o perímetro georreferenciado (o mapa) do imóvel.",
+ IBAMA:"é o órgão federal de fiscalização ambiental. Mantém a lista de áreas embargadas por irregularidade.",
+};
+function crossref(p){const d=diag(p);const it=[];
+  it.push({pend:"Dados do imóvel e situação fundiária",fonte:"SNCR",res:`${p.nome} (cód. ${p.sncr}) confirmado em ${p.municipio}/${p.uf}, ${p.area} ha.`,benef:"cadastro válido sem você digitar nada.",ok:true,
+    proximos:["Confira se os dados batem com o seu CCIR (certificado do INCRA).","Se algo estiver diferente, corrija na etapa Imóvel.","Estando certo, é só seguir — nada a fazer aqui."]});
+  it.push({pend:"Perímetro e localização",fonte:"SIGEF",res:"contorno georreferenciado importado da base.",benef:"você pula o desenho do mapa no CAR.",ok:true,
+    proximos:["Confira o contorno no mapa da etapa Geo.","Se o perímetro estiver errado, ajuste com um técnico/agrônomo.","Estando certo, siga normalmente."]});
+  if(d.rl.status==="deficit")
+    it.push({pend:"Comprovação da Reserva Legal",fonte:"SNIF",res:`vegetação nativa de ${d.rl.tem} ha confirmada — déficit de ${d.rl.def} ha identificado.`,benef:"caminho de regularização (PRA/CRA) destravado, sem multa surpresa.",ok:false,
+      proximos:[`Adira ao PRA no órgão ambiental do seu estado para recuperar os ${d.rl.def} ha aos poucos.`,"Ou compre CRA (Cota de Reserva Ambiental) para compensar o déficit.","Enquanto cumpre o compromisso, você fica regular — sem multa."]});
+  else
+    it.push({pend:"Comprovação da Reserva Legal",fonte:"SNIF",res:`vegetação nativa de ${d.rl.tem} ha confirmada — cobre o exigido.`,benef:"Reserva Legal comprovada automaticamente, sem vistoria.",ok:true,
+      proximos:["Reserva Legal em dia — nada a fazer.","Se tiver excedente de mata, pode vender como CRA.","Siga para o resumo do cadastro."]});
+  if(p.embargado)
+    it.push({pend:"Situação de embargo",fonte:"IBAMA",res:"embargo vigente localizado no imóvel.",benef:"você sabe exatamente o que resolver para liberar o crédito rural.",ok:false,
+      proximos:["Procure o órgão ambiental (OEMA ou IBAMA) para entender o motivo do embargo.","Apresente o plano de recuperação da área embargada.","Com a baixa do embargo, o crédito rural é liberado."]});
+  else
+    it.push({pend:"Situação de embargo",fonte:"IBAMA",res:"nenhum embargo encontrado.",benef:"crédito rural liberado.",ok:true,
+      proximos:["Nenhum embargo — você está livre para acessar crédito rural.","Mantenha o CAR atualizado para continuar regular."]});
+  return it;}
+
+// ---------- estado ----------
+const STEPS=["Identificação","Imóvel","Documentação","Representante","Geo","Alertas e Pendências","Resumo"];
+const st={prop:null,cur:0,rl:null,rep:null};
+const main=document.getElementById("main"),rail=document.getElementById("rail"),nav=document.getElementById("nav");
+
+function renderRail(){
+  rail.innerHTML=STEPS.map((s,i)=>{
+    const c=i<st.cur?"done":i===st.cur?"active":"";
+    return `<button class="stp ${c}" data-i="${i}"><span class="n">${i<st.cur?"✓":i+1}</span><span class="t">${s}</span></button>`;
+  }).join("");
+  rail.querySelectorAll(".stp").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+    if(!st.prop&&i>0)return; if(i<=st.cur||st.prop){st.cur=i;render();}});
+}
+
+// ---------- narração do chatbot ----------
+const stream=document.getElementById("stream");const narrated=new Set();
+function botSay(html,delay=550){const t=document.createElement("div");t.className="bubble bot typing";
+  t.innerHTML="<span></span><span></span><span></span>";stream.appendChild(t);stream.scrollTop=stream.scrollHeight;
+  setTimeout(()=>{t.classList.remove("typing");t.innerHTML=html;stream.scrollTop=stream.scrollHeight;},delay);}
+function meSay(t){const b=document.createElement("div");b.className="bubble me";b.textContent=t;stream.appendChild(b);stream.scrollTop=stream.scrollHeight;}
+function narrate(){
+  const key="s"+st.cur;if(narrated.has(key))return;narrated.add(key);const p=st.prop;
+  const msg={
+   0:`Oi${userName()?", "+userName():""}! Eu sou a <b>Aurora</b> 🌱 Vou te acompanhar no cadastro. Comece com <b>uma coisa só: o CPF</b> — eu busco o resto. 👋`,
+   1:`Pronto, ${p?.proprietario.split(" ")[0]||""}. Os dados da sua terra <b>já vieram das bases do INCRA</b>. Você só confere. 🌎`,
+   2:"Esta é a parte que ninguém entende: <b>Reserva Legal</b>. Calma — eu traduzo cada termo e já calculei seus números.",
+   3:"Agora: <b>você se cadastra sozinho ou alguém te representa?</b> A maioria faz sozinho. É rapidinho.",
+   4:"No CAR antigo você desenhava o mapa da terra na mão. Aqui o <b>contorno já veio do SIGEF</b> — é só confirmar. 🗺️",
+   5:"Vamos ver onde você está. Eu junto tudo num diagnóstico claro: o que está ok e o que precisa de atenção.",
+   6:`Chegamos ao fim! Olha o que muda pra você, ${p?.proprietario.split(" ")[0]||""}. Você entendeu cada passo — esse era o ponto. 🌱`,
+  }[st.cur];
+  if(msg)botSay(msg,400);
+}
+
+// ---------- perguntas rápidas ----------
+const FAQ={
+  reserva:"<b>Reserva Legal</b> é a parte da terra que a lei pede pra manter com mata nativa. Protege água e solo, e te deixa regular.",
+  averbada:'“Averbar” é só <b>registrar no cartório</b> onde fica sua Reserva Legal.',
+  embargo:"<b>Embargo</b> é um bloqueio por irregularidade ambiental — trava o crédito rural até regularizar.",
+  cra:"<b>CRA</b>: quem tem mata sobrando vende; quem está em déficit compra pra compensar.",
+  sncr:"<b>SNCR/SIGEF</b> são os cadastros do INCRA. A gente busca lá pra você não digitar nada.",
+  pra:"<b>PRA</b> é o programa pra recuperar a mata que falta aos poucos, ficando regular durante o processo.",
+};
+document.getElementById("quick").innerHTML=Object.entries({"O que é Reserva Legal?":"reserva","O que é averbada?":"averbada","E o embargo?":"embargo","O que é CRA?":"cra"}).map(([t,k])=>`<button data-k="${k}">${t}</button>`).join("");
+document.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>{meSay(b.textContent);botSay(FAQ[b.dataset.k]);});
+function localAnswer(t){t=String(t||"").toLowerCase();
+  if(/reserva legal|reserva|mata nativa|quanto.*mata/.test(t))return FAQ.reserva;
+  if(/averb/.test(t))return FAQ.averbada;
+  if(/embargo/.test(t))return FAQ.embargo;
+  if(/\bcra\b|cota/.test(t))return FAQ.cra;
+  if(/sncr|sigef|incra/.test(t))return FAQ.sncr;
+  if(/\bpra\b|regulariza/.test(t))return FAQ.pra;
+  if(/\bapp\b|preserva[çc][ãa]o permanente|nascente/.test(t))return "<b>APP</b> é a faixa de mata perto de rios e nascentes que precisa ser preservada — por exemplo, 50 metros ao redor de uma nascente.";
+  return null;}
+const chatbar=document.getElementById("chatbar"),chatInput=document.getElementById("chatInput");
+chatbar.onsubmit=async(e)=>{e.preventDefault();const t=chatInput.value.trim();if(!t)return;chatInput.value="";meSay(t);
+  const acted=await handleUserUtterance(t);                            // age na tela (preenche/avança) por texto também
+  if(window.__voiceLive&&window.sendText)window.sendText(t);           // ao vivo: a Aurora também comenta
+  if(!window.__voiceLive&&!acted){const a=localAnswer(t);
+    botSay(a||"Posso explicar melhor por voz — toque em <b>Falar com a Aurora</b>. Ou pergunte sobre Reserva Legal, APP, embargo, CRA, PRA ou SNCR.");}};
+
+// ---------- close-ups ----------
+const backdrop=document.getElementById("backdrop"),cuBody=document.getElementById("cuBody");
+const CAPS={
+ identificacao:{replica:`<div class="ghost-check" style="display:block"><div class="gtext" style="font-weight:600;margin-bottom:8px">PROPRIETÁRIO(ES)/POSSUIDOR(ES)</div>
+   <div class="gtext">CPF *</div><div class="gfield">000.000.000-00</div>
+   <div class="gtext" style="margin-top:8px">Data de Nascimento *</div><div class="gfield">__/__/____</div>
+   <div class="gtext" style="margin-top:8px">Nome · Nome da mãe</div><div class="gfield">Nome do proprietário</div></div>`,
+   trans:"Digite só o CPF — buscamos nome, nascimento e tudo mais.",
+   explain:"No CAR atual você digita CPF, data de nascimento, nome e nome da mãe na mão, um por um. Aqui o <b>CPF puxa tudo das bases públicas</b>."},
+ imovel:{replica:`<div class="ghost-check" style="display:block"><div class="gtext" style="font-weight:600;margin-bottom:6px">Associar ao SNCR/SIGEF</div>
+   <div class="gfield">Código do imóvel (SNCR/INCRA): 9132511008898</div>
+   <div class="gtext" style="margin-top:8px">Código do Cadastro Imobiliário Brasileiro – CIB</div><div class="gfield">(vazio — preencher)</div>
+   <div class="gtext" style="margin-top:8px">Área do imóvel em 22/07/2008 *</div><div class="gfield">3.000</div></div>`,
+   trans:"Mostramos sua área e região já preenchidas.",
+   explain:"O sistema pede que você associe códigos do INCRA e digite a área numa data específica de lei. Tudo isso <b>vem pronto da base</b> aqui."},
+ sncr:{replica:`<div class="ghost-check" style="display:block"><div class="gtext" style="font-weight:600;margin-bottom:6px">Associar ao SNCR/SIGEF</div>
+   <div class="gfield">Pesquisar código do imóvel (SNCR/INCRA)…</div>
+   <div class="gtext" style="margin-top:8px">Cadastro nacional de imóveis rurais — SNCR · 9132511008898 · Associar ◻</div></div>`,
+   trans:"Achamos seu código do INCRA automaticamente, pelo CPF.",
+   explain:"No CAR atual, você precisa <b>saber e pesquisar o código SNCR</b> da sua terra pra associar — e a maioria dos produtores nem sabe o que é isso. Aqui ele <b>vem pronto</b>, sem você procurar nada."},
+ averbada:{replica:`<div class="ghost-check"><span class="box"></span><span class="gtext">Marque se possui Reserva Legal Averbada e/ou Reserva Legal Aprovada não Averbada</span></div>
+   <div class="ghost-check"><span class="box"></span><span class="gtext">Marque se a Reserva Legal do imóvel rural está submetida a legislação anterior à Lei nº 12.651/2012</span></div>`,
+   trans:"Sua área de mata já está registrada em cartório?",
+   explain:"Termos de cartório sem explicação viram <b>uma pergunta de sim ou não</b> — e marcamos o campo certo por você."},
+ area:{replica:`<div class="ghost-check" style="display:block"><div class="gtext" style="font-weight:600">Área do imóvel em 22/07/2008 *</div><div class="gfield" style="width:170px">3.000</div></div>`,
+   trans:"Calculamos os 35% da Reserva Legal sozinhos.",
+   explain:"Você não precisa saber a conta nem a data da lei: o <b>cálculo sai pronto</b> da área que veio do INCRA."},
+ cra:{replica:`<div class="ghost-check" style="display:block"><div class="gtext">No CAR, “CRA” aparece como sigla em telas de “compensação de Reserva Legal”, sem dizer o que fazer.</div></div>`,
+   trans:"Sobrou mata? Pode vender. Falta mata? Pode comprar pra compensar.",
+   explain:"Em vez da sigla seca, mostramos <b>a decisão prática</b> que ela representa."},
+ representante:{replica:`<div class="ghost-check" style="display:block"><div class="gtext" style="font-weight:600;margin-bottom:6px">REPRESENTANTE</div>
+   <div class="gtext">Tipo de vínculo · Procuração · CPF do representante · Documento anexo</div><div class="gfield">Selecione o tipo de vínculo…</div></div>`,
+   trans:"Você está fazendo sozinho ou alguém te representa?",
+   explain:"A tela original abre vários campos jurídicos de procuração. A maioria se cadastra sozinho — então <b>perguntamos isso primeiro</b> e só abrimos o resto se precisar."},
+ geo:{replica:`<div class="ghost-check" style="display:block"><div class="gtext">Ferramenta de desenho do perímetro: importar shapefile (.shp), desenhar polígono vértice a vértice, definir APP, RL, uso consolidado…</div></div>`,
+   trans:"O contorno da sua terra já veio do SIGEF — só confirme.",
+   explain:"Desenhar o mapa na mão é o passo que mais trava produtores. Como o imóvel já tem perímetro no SIGEF, a gente <b>traz pronto</b> e você confirma."},
+ alertas:{replica:`<div class="ghost-check" style="display:block"><div class="gtext">Lista de pendências em códigos: “Sobreposição com SNCI”, “RL não atende art. 12”, “Embargo IBAMA vigente”…</div></div>`,
+   trans:"Tudo em português: o que está ok e o que precisa de atenção.",
+   explain:"As pendências aparecem em jargão técnico. A gente traduz cada uma em <b>linguagem clara e com o caminho da solução</b>."},
+};
+function openCap(k){const c=CAPS[k];const tg=backdrop.querySelector(".tag");if(tg){tg.textContent="Como é hoje no CAR";tg.className="tag";}
+  cuBody.innerHTML=`<div class="replica"><span class="lens">🔍</span>${c.replica}</div>
+  <div class="vs"><span>Confuso no sistema</span><span class="arrow">→</span><span>Claro na CARtilha</span></div>
+  <div class="trans"><b>Vira:</b> ${c.trans}</div><p class="explain">${c.explain}</p>`;
+  backdrop.classList.add("open");requestAnimationFrame(()=>backdrop.classList.add("show"));
+  botSay("Esse é o campo como ele aparece no <b>CAR de hoje</b>. Por isso a gente traduz. 👀",350);}
+function openXref(x){const tg=backdrop.querySelector(".tag");if(tg){tg.textContent="Detalhes e próximos passos";tg.className="tag tag-blue";}
+  cuBody.innerHTML=`
+    <div class="xi-flow" style="margin-bottom:12px"><span class="xi-pill">cruzado com <b>${x.fonte}</b></span><span class="xi-arr">→</span><span class="xi-res">${x.res}</span></div>
+    <p style="margin:0 0 4px"><b>O que é ${x.fonte}?</b></p>
+    <p style="margin:0 0 14px;color:var(--ink-2);font-size:14.5px">${FONTE_DESC[x.fonte]}</p>
+    <div class="trans" style="margin:0 0 14px"><b>Como te ajuda:</b> ${x.benef}</div>
+    <p style="margin:0 0 6px;font-weight:700">Próximos passos</p>
+    <ol class="xpassos">${x.proximos.map(s=>`<li>${s}</li>`).join("")}</ol>`;
+  backdrop.classList.add("open");requestAnimationFrame(()=>backdrop.classList.add("show"));}
+function closeCap(){backdrop.classList.remove("show");setTimeout(()=>backdrop.classList.remove("open"),350);}
+document.getElementById("cuClose").onclick=closeCap;
+backdrop.onclick=e=>{if(e.target===backdrop)closeCap();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCap();});
+function bindSeein(){main.querySelectorAll(".seein").forEach(b=>b.onclick=()=>openCap(b.dataset.cap));}
+
+// ---------- render por etapa ----------
+function updateProgress(){
+  const pct=st.prop?Math.round((st.cur+1)/STEPS.length*100):0;
+  document.getElementById("pct").textContent=pct+"% concluído";
+  requestAnimationFrame(()=>{document.getElementById("pfill").style.width=pct+"%";});
+}
+// ---------- voz (ElevenLabs · Aurora) ----------
+// todas as variáveis SEMPRE preenchidas — a ElevenLabs derruba a conversa se o
+// system prompt referencia uma {{variável}} que não foi enviada.
+function defaultVoiceVars(){return {nome_imovel:"ainda não informado",municipio:"-",uf:"-",bioma:"-",area_total:"-",mata_nativa:"-",rl_exigida:"-",rl_deficit:"-",conformidade:"-",embargado:"-",tem_nascente:"-"};}
+let curVoiceVars=defaultVoiceVars();
+function buildVoiceVars(p){const d=diag(p);return {
+  nome_imovel:p.nome,municipio:p.municipio,uf:p.uf,bioma:BIOMA[p.bioma],
+  area_total:String(p.area),mata_nativa:String(p.nativa),
+  rl_exigida:String(d.rl.exig),rl_deficit:String(d.rl.def),
+  conformidade:d.conf,embargado:p.embargado?"sim":"não",tem_nascente:p.nascente?"sim":"não"};}
+const voiceBtn=document.getElementById("voiceBtn"),voiceStatus=document.getElementById("voiceStatus");
+function voiceBubble(side,text){const b=document.createElement("div");b.className="bubble "+(side==="eu"?"me":"bot");b.innerHTML=(side==="eu"?"🎙 ":"")+text;stream.appendChild(b);stream.scrollTop=stream.scrollHeight;}
+function setVoiceUI(live){
+  if(live){voiceBtn.classList.add("live");voiceBtn.innerHTML="■ Encerrar conversa";}
+  else{voiceBtn.classList.remove("live");voiceBtn.innerHTML='<span class="vmic">🎙</span> Falar com a Aurora';voiceStatus.textContent="";voiceStatus.className="voice-status";}
+}
+// Generative UI — ferramentas que a Aurora aciona por voz para preencher o cadastro
+// tool(): blinda toda ferramenta — SEMPRE retorna texto, nunca lança erro (um throw aqui
+// trava o turno do agente e ele "para de responder"). Também loga no console p/ depurar.
+function tool(name,fn){return async(params)=>{try{console.log("[voz tool]",name,params);
+  const r=await fn(params||{});console.log("[voz tool ✓]",name,"→",r);return r;}
+  catch(e){console.error("[voz tool ✗]",name,e);return "Tive um probleminha ao fazer isso, mas pode seguir normalmente.";}};}
+// mapeia fala natural → valor (não exige vocabulário exato)
+function reLegalValor(r){const t=String(r||"").toLowerCase();
+  if(/n[ãa]o sei|sei l[áa]|incert|talvez|acho que n/.test(t))return "nao_sei";
+  if(/n[ãa]o (averb|registr|passei|fui|fiz)|ainda n[ãa]o|existe mas|falta registr|s[óo] na pr[áa]tica/.test(t))return "nao_averbada";
+  if(/averbad|cart[óo]rio|registrad|j[áa] (est|t)|sim|tenho|certinho|regular/.test(t))return "averbada";
+  if(["averbada","nao_averbada","nao_sei"].includes(t))return t;return null;}
+function etapaIndice(e){const t=String(e||"").toLowerCase();
+  const syn=[["Identificação",/identif|in[íi]cio|come[çc]|cpf|primeira/],["Imóvel",/im[óo]vel|terreno|propriedade|terra|fazenda|s[íi]tio/],
+    ["Documentação",/document|reserva legal|cart[óo]rio/],["Representante",/representant|procura[çc]|quem (faz|cadastra)/],
+    ["Geo",/geo|mapa|pol[íi]gono|localiza|onde fica/],["Alertas e Pendências",/alerta|pend[êe]nc|problema|embargo|situa[çc]/],
+    ["Resumo",/resumo|final|fim|conclus|terminar/]];
+  for(const [n,rx] of syn){if(rx.test(t))return STEPS.indexOf(n);}
+  return STEPS.findIndex(s=>s.toLowerCase().includes(t));}
+const voiceTools={
+  preencher_cpf:tool("preencher_cpf",async({cpf})=>{const dig=String(cpf||"").replace(/\D/g,"");const found=lookupProperty(dig);st.cur=0;
+    if(!found){st.prop=null;render();return "Não encontrei nenhum imóvel para esse CPF nas bases públicas.";}
+    st.prop=found;curVoiceVars=buildVoiceVars(found);render();const d=diag(found);
+    return `Encontrei o imóvel ${found.nome}, em ${found.municipio} no ${found.uf}, com ${found.area} hectares. Reserva Legal exigida ${d.rl.exig} hectares, ${d.rl.status==="deficit"?"com déficit de "+d.rl.def+" hectares":"em dia"}. ${found.embargado?"Há um embargo registrado.":"Sem embargos."}`;}),
+  responder_reserva_legal:tool("responder_reserva_legal",async({resposta})=>{if(!st.prop)return "Primeiro preciso do imóvel. Peça o CPF.";
+    const v=reLegalValor(resposta);if(!v)return "Não entendi. Ela já está registrada em cartório, ainda não registrou, ou não sabe?";
+    st.cur=2;render();await new Promise(r=>setTimeout(r,200));
+    const el=document.querySelector('.radio[data-v="'+v+'"]');if(el){el.click();return "Marquei a resposta sobre a Reserva Legal no formulário.";}
+    return "Abri a Documentação, mas não localizei a opção na tela.";}),
+  avancar_etapa:tool("avancar_etapa",async()=>{const b=document.getElementById("next");if(b)b.click();await new Promise(r=>setTimeout(r,80));return "Agora estamos na etapa "+STEPS[st.cur]+".";}),
+  voltar_etapa:tool("voltar_etapa",async()=>{const b=document.getElementById("prev");if(b)b.click();await new Promise(r=>setTimeout(r,80));return "Voltamos para a etapa "+STEPS[st.cur]+".";}),
+  ir_para_etapa:tool("ir_para_etapa",async({etapa})=>{const idx=etapaIndice(etapa);if(idx<0)return "Não achei essa etapa.";if(!st.prop&&idx>0)return "Primeiro peça o CPF para começar.";
+    st.cur=idx;render();return "Abri a etapa "+STEPS[idx]+".";}),
+};
+// Generative UI do NOSSO lado: lê a transcrição da fala (e o texto digitado) e age na tela,
+// sem depender das ferramentas registradas na ElevenLabs. Retorna true se executou algo.
+async function handleUserUtterance(text){
+  const t=String(text||"").toLowerCase();
+  const digits=(String(text).match(/\d/g)||[]).join("");
+  const step=STEPS[st.cur];
+  // ---- globais ----
+  if(digits.length>=11){console.log("[intenção] CPF");await voiceTools.preencher_cpf({cpf:digits.slice(0,11)});return true;}
+  if(/pr[óo]xim|avan[çc]|seguir|prosseguir|pode ir|bora|continu|em frente|pode seguir|vamos l[áa]/.test(t)){console.log("[intenção] avançar");await voiceTools.avancar_etapa({});return true;}
+  if(/etapa anterior|\bvoltar\b|volta a/.test(t)){console.log("[intenção] voltar");await voiceTools.voltar_etapa({});return true;}
+  if(/(im[óo]vel|document|reserva|representant|\bgeo\b|mapa|alerta|resumo)/.test(t)&&/(vai|ir|abre|abrir|mostra|vamos|leva|quero ver|p[áa]gina|etapa|parte do)/.test(t)){console.log("[intenção] ir para etapa");await voiceTools.ir_para_etapa({etapa:text});return true;}
+  // ---- por etapa ----
+  if(step==="Imóvel"&&fillImovel(t)){console.log("[intenção] preencher imóvel");return true;}
+  if(step==="Representante"){
+    if(/sou eu|eu mesmo|propriet|sozinho|eu que (fa|cad)/.test(t)){const el=document.querySelector('.radio[data-v="sozinho"]');if(el){el.click();return true;}}
+    if(/represent|procura|filho|contador|t[ée]cnico|despachante|algu[ée]m (me|faz)/.test(t)){const el=document.querySelector('.radio[data-v="representante"]');if(el){el.click();return true;}}
+  }
+  if(/reserva legal|cart[óo]rio|averbad/.test(t)&&reLegalValor(t)){console.log("[intenção] reserva legal");await voiceTools.responder_reserva_legal({resposta:text});return true;}
+  if(/corrig|errad|n[ãa]o (é|e) (esse|isso|esse n)|t[áa] errad|digitei errad|falei errad/.test(t)){botSay("Claro! É só falar o número certo que eu atualizo — ou tocar em <b>Corrigir o CPF</b> no card. ✏️");return true;}
+  return false;
+}
+function fillImovel(t){if(!st.prop)return false;let did=false,msgs=[];
+  let b=null;
+  if(/cerrado/.test(t))b="amazonia_cerrado";
+  else if(/floresta|amaz[ôo]nia/.test(t))b="amazonia_floresta";
+  else if(/campos|pampa/.test(t))b="amazonia_campos";
+  else if(/mata atl[âa]ntica|demais regi|outra regi/.test(t))b="demais";
+  if(b){st.prop.bioma=b;did=true;msgs.push("o bioma");}
+  if(/(mata|vegeta|nativa)/.test(t)){const m=t.match(/(\d{1,5})/);if(m){st.prop.nativa=parseInt(m[1]);did=true;msgs.push("a mata nativa");}}
+  else if(/[áa]rea|tamanho|hectare|alqueire/.test(t)){const m=t.match(/(\d{1,5})/);if(m){st.prop.area=parseInt(m[1]);did=true;msgs.push("a área");}}
+  if(did){curVoiceVars=buildVoiceVars(st.prop);render();botSay("Atualizei "+msgs.join(" e ")+" na tela. ✅");}
+  return did;
+}
+let lastCtxStep=-1;
+function stepContext(cur){return "O usuário avançou e agora está na etapa "+STEPS[cur]+". "+({
+  0:"Peça o CPF dele.",
+  1:"Os dados do imóvel estão na tela; ele pode dizer o bioma, a área ou a mata nativa para ajustar.",
+  2:"É a Reserva Legal; pergunte se a mata dele já está registrada em cartório.",
+  3:"Pergunte se ele faz o cadastro sozinho ou se alguém o representa.",
+  4:"O mapa veio do SIGEF; peça que ele confira o contorno.",
+  5:"Mostre que o cruzamento de dados resolveu as pendências.",
+  6:"É o resumo; ele pode confirmar a declaração."}[cur]||"");}
+let voiceConnecting=false,voiceConnectedAt=0;
+voiceBtn.onclick=async()=>{
+  if(voiceBtn.classList.contains("live")){await window.stopVoice();setVoiceUI(false);return;}
+  if(voiceConnecting)return;                       // evita abrir várias sessões (o "oi, oi, oi")
+  if(!window.startVoice){botSay("Só um instante, a voz ainda está carregando… tente de novo. 🎙");return;}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());}
+  catch(e){botSay("Preciso do <b>microfone</b> pra te ouvir. Permita o microfone pro site (ícone à esquerda da URL) e tente de novo. 🎤");return;}
+  let connected=false;voiceConnecting=true;
+  voiceStatus.textContent="Conectando…";meSay("🎙 chamei a Aurora por voz");
+  window.startVoice({
+    vars:curVoiceVars, clientTools:voiceTools,
+    message:m=>{ if(m&&m.message){ voiceBubble(m.source==="user"?"eu":"ia", m.message); if(m.source==="user") handleUserUtterance(m.message); } },
+    state:s=>{if(s==="connected"){connected=true;voiceConnecting=false;voiceConnectedAt=Date.now();window.__voiceLive=true;setVoiceUI(true);voiceStatus.textContent="No ar — pode falar";}
+      else if(s==="ended"){voiceConnecting=false;window.__voiceLive=false;setVoiceUI(false);
+        if(!connected)botSay("A conexão caiu <b>antes de começar</b>. Verifique se o agente está público e o domínio na allowlist. ⚠️");
+        else if(Date.now()-voiceConnectedAt<9000)botSay("A conversa caiu <b>logo no começo</b>. No Safari isso é comum — abra no <b>Chrome</b> que costuma ficar estável. E confira o saldo de minutos na ElevenLabs. 🌐");
+        else botSay("Conversa por voz encerrada. 👋");}},
+    mode:m=>{const sp=m==="speaking";voiceStatus.textContent=sp?"Aurora falando…":"Ouvindo você…";voiceStatus.className="voice-status "+(sp?"speaking":"listening");},
+    err:e=>{voiceConnecting=false;window.__voiceLive=false;setVoiceUI(false);voiceStatus.textContent="";botSay("Erro ao iniciar a voz: "+e+". ⚠️");console.error("voz:",e);}
+  });
+};
+
+function render(){
+  renderRail();updateProgress();document.getElementById("crumbStep").textContent=STEPS[st.cur];
+  if(st.prop)curVoiceVars=buildVoiceVars(st.prop);
+  nav.style.display=st.prop?"flex":"none";document.getElementById("prev").disabled=st.cur===0;
+  document.getElementById("next").textContent=st.cur===6?"Concluir":"Salvar e avançar →";
+  const p=st.prop;const f=STEPS[st.cur];
+
+  if(f==="Identificação"){
+    if(!p){main.innerHTML=`
+      <p class="eyebrow">Etapa 1 de 7 · Identificação</p>
+      <h1 class="title">Comece com <em>uma coisa só</em>: o seu CPF.</h1>
+      <p class="sub">No CAR antigo, você digitava nome, nascimento e nome da mãe na mão. Aqui a gente consulta as bases públicas e traz pronto.</p>
+      <div class="cpf-row">
+        <div class="field">
+          <label for="cpf">CPF do proprietário</label>
+          <input class="cpf" id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" aria-describedby="cpfval"/>
+          <div class="val ok" id="cpfval"><span>✓</span> Formato válido</div>
+          <div class="val err">⚠ CPF incompleto — precisa de 11 dígitos.</div>
+        </div>
+        <button class="btn primary" id="buscar" style="padding:13px 22px">🔎 Buscar meu imóvel</button>
+      </div>
+      <div class="pills"><button class="pill" data-c="111.222.333-00">Demo: Sítio Boa Esperança (MG)</button><button class="pill" data-c="444.555.666-00">Demo: Fazenda Três Lagoas (MT)</button></div>
+      <button class="seein" data-cap="identificacao">🔍 Ver como é essa etapa no CAR hoje</button>`;
+      const inp=document.getElementById("cpf");const fld=inp.closest(".field");const go=()=>buscar(inp.value);
+      inp.addEventListener("input",()=>{
+        let d=inp.value.replace(/\D/g,"").slice(0,11),o=d;
+        if(d.length>9)o=d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/,"$1.$2.$3-$4");
+        else if(d.length>6)o=d.replace(/(\d{3})(\d{3})(\d{0,3})/,"$1.$2.$3");
+        else if(d.length>3)o=d.replace(/(\d{3})(\d{0,3})/,"$1.$2");
+        inp.value=o;fld.classList.remove("ok","err");inp.classList.remove("ok","err");
+      });
+      inp.addEventListener("blur",()=>{
+        const d=inp.value.replace(/\D/g,"");if(!d.length){fld.classList.remove("ok","err");inp.classList.remove("ok","err");return;}
+        const ok=d.length===11;fld.classList.toggle("ok",ok);fld.classList.toggle("err",!ok);
+        inp.classList.toggle("ok",ok);inp.classList.toggle("err",!ok);
+      });
+      document.getElementById("buscar").onclick=go;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+      main.querySelectorAll(".pill").forEach(b=>b.onclick=()=>{inp.value=b.dataset.c;go();});
+    }else{main.innerHTML=`
+      <p class="eyebrow">Etapa 1 de 7 · Identificação</p>
+      <span class="autobadge"><span class="pulse"></span>Preenchido automaticamente nas bases públicas</span>
+      <h1 class="title">Encontramos: <em>${p.nome}</em></h1>
+      <div class="grid2">
+        ${cell("Proprietário",p.proprietario)}${cell("CPF",fmtCpf(p.cpf))}
+        ${cell("Data de nascimento",p.nascimento)}${cell("Nome da mãe",p.nomeMae)}</div>
+      <div id="editCpfWrap" style="margin-top:12px"><button class="seein" id="editCpfBtn">✎ Corrigir o CPF (falei errado?)</button></div>
+      <p class="sub" style="margin-top:14px">Confira e siga. Quer trocar? <button class="seein" id="reset" style="margin:0">recomeçar</button></p>
+      <button class="seein" data-cap="identificacao">🔍 Ver como era preencher isso no CAR</button>`;
+      document.getElementById("reset").onclick=()=>{st.prop=null;st.cur=0;render();};
+      document.getElementById("editCpfBtn").onclick=()=>{
+        const w=document.getElementById("editCpfWrap");
+        w.innerHTML=`<div class="cpf-row" style="align-items:center;gap:8px"><div class="field"><label for="editCpfInput">Corrigir CPF</label><input class="cpf" id="editCpfInput" style="font-size:18px;width:220px" inputmode="numeric" maxlength="14" value="${fmtCpf(p.cpf)}"/></div><button class="btn primary" id="editCpfSave" style="padding:11px 18px">Atualizar</button></div>`;
+        const i=document.getElementById("editCpfInput");i.focus();
+        i.addEventListener("input",()=>{let d=i.value.replace(/\D/g,"").slice(0,11),o=d;if(d.length>9)o=d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/,"$1.$2.$3-$4");else if(d.length>6)o=d.replace(/(\d{3})(\d{3})(\d{0,3})/,"$1.$2.$3");else if(d.length>3)o=d.replace(/(\d{3})(\d{0,3})/,"$1.$2");i.value=o;});
+        const save=()=>{const dig=i.value.replace(/\D/g,"");if(dig.length<11){botSay("O CPF precisa de 11 dígitos pra corrigir. 🙂");return;}const f=lookupProperty(dig);if(f){st.prop=f;curVoiceVars=buildVoiceVars(f);render();botSay("Pronto, corrigi o CPF e atualizei os dados. ✅");}};
+        document.getElementById("editCpfSave").onclick=save;i.addEventListener("keydown",e=>{if(e.key==="Enter")save();});
+      };
+    }
+  }
+  else if(f==="Imóvel"){main.innerHTML=`
+    <p class="eyebrow">Etapa 2 de 7 · Imóvel</p>
+    <span class="autobadge"><span class="pulse"></span>Veio do SNCR/SIGEF (INCRA) · você pode corrigir</span>
+    <h1 class="title">Os dados da sua terra, <em>confira e ajuste se precisar.</em></h1>
+    <button class="btn-tour">❔ Como preencher esta tela</button>
+    <div class="fields">
+      <div class="cell"><div class="k">Nome do imóvel</div><input class="cell-input" data-f="nome" value="${p.nome}"/></div>
+      <div class="cell"><div class="k">Bioma / região ${tip("Bioma é o tipo de ambiente natural da sua terra (cerrado, floresta amazônica, etc.). Ele define quanto de Reserva Legal a lei exige: por exemplo, 80% em floresta da Amazônia e 20% nas demais regiões.")}</div><select class="cell-input" data-f="bioma">${Object.keys(BIOMA).map(k=>`<option value="${k}"${k===p.bioma?" selected":""}>${BIOMA[k]}</option>`).join("")}</select></div>
+      <div class="cell"><div class="k">Município</div><input class="cell-input" data-f="municipio" value="${p.municipio}"/></div>
+      <div class="cell"><div class="k">UF</div><input class="cell-input" data-f="uf" value="${p.uf}" maxlength="2" style="text-transform:uppercase"/></div>
+      <div class="cell"><div class="k">Área total (ha) ${tip("Área total do imóvel em hectares. É a base do cálculo da Reserva Legal.")}</div><input class="cell-input" type="number" min="0" data-f="area" value="${p.area}"/></div>
+      <div class="cell"><div class="k">Código no INCRA — SNCR ${tip("Código que identifica o imóvel no cadastro do INCRA (SNCR). Vem das bases públicas; corrija se estiver diferente do seu CCIR.")}</div><input class="cell-input" data-f="sncr" value="${p.sncr}"/></div>
+      <div class="cell"><div class="k">Mata nativa hoje (ha) ${tip("Quantos hectares de mata nativa o imóvel tem hoje. Comparado com o exigido por lei, mostra se há déficit de Reserva Legal.")}</div><input class="cell-input" type="number" min="0" data-f="nativa" value="${p.nativa}"/></div>
+    </div>
+    <div class="sncr-help">
+      <div class="sncr-ic" aria-hidden="true">?</div>
+      <div>
+        <h3>"SNCR"? Você não precisa saber o que é.</h3>
+        <p>É o código do INCRA que identifica a sua terra — costuma vir no seu <b>CCIR</b> (aquele certificado anual do INCRA). No CAR antigo, você tinha que <b>procurar e digitar esse número</b>. Aqui não: <b>já achamos o seu pelo CPF</b> — é o <code>${p.sncr}</code> ali em cima. Pode seguir tranquilo.</p>
+        <button class="seein" data-cap="sncr">🔍 Onde esse número aparece no CAR hoje</button>
+      </div>
+    </div>
+    <div class="msgbox info"><span class="ic">ⓘ</span><div>${p.nascente?"Identificamos <b>nascente</b> no imóvel — isso ativa uma Área de Preservação Permanente, que explico na etapa de Alertas.":"Não identificamos curso d'água que exija APP."}</div></div>`;
+  }
+  else if(f==="Documentação"){const d=diag(p),rl=d.rl;main.innerHTML=`
+    <p class="eyebrow">Etapa 3 de 7 · Documentação · Reserva Legal</p>
+    <h1 class="title">A pergunta que ninguém entende, <em>respondida pra você.</em></h1>
+    <button class="btn-tour">❔ Como preencher esta tela</button>
+    <div class="msgbox info"><span class="ic">ⓘ</span><div>Já calculamos seus números das bases públicas. Você só confere e responde <b>uma pergunta</b>.</div></div>
+    <div class="sub-step"><div class="head"><span class="num">1</span><h3>Seus números</h3></div><div class="bod">
+      <div class="nums"><div class="b"><div class="k">Exigido (${Math.round(rl.perc*100)}%) ${tip("Percentual de Reserva Legal que a lei exige para o seu bioma, calculado sobre a área total.")}</div><div class="v">${rl.exig} ${ha()}</div></div>
+      <div class="b"><div class="k">Você tem ${tip("Quanto de mata nativa o imóvel tem hoje. Edite aqui se o valor estiver diferente — a Reserva Legal recalcula.")}</div><div class="v"><input class="cell-input numedit" data-f="nativa" type="number" min="0" value="${rl.tem}"/> ${ha()}</div></div>
+      <div class="b ${rl.status==='deficit'?'def':'ok'}"><div class="k">${rl.status==='deficit'?'Faltam':'Situação'}</div><div class="v">${rl.status==='deficit'?rl.def+' '+ha():'em dia'}</div></div></div>
+      <div class="bar"><span class="have" id="bar"></span>${rl.status==='deficit'?'<span class="gap"></span>':''}</div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Mata que você tem</span>${rl.status==='deficit'?'<span><i style="background:#f6c9c2"></i>Falta recuperar</span>':''}</div>
+      <button class="seein" data-cap="area">🔍 Ver como a área aparece no CAR hoje</button></div></div>
+    <div class="sub-step"><div class="head"><span class="num">2</span><h3>A pergunta do sistema, traduzida</h3></div><div class="bod">
+      <div class="q-translate">
+        <p class="orig">No CAR antigo: <code>Possui Reserva Legal Averbada e/ou Aprovada não Averbada</code></p>
+        <p class="plain">Sua área de mata <u>já está registrada em cartório</u>?</p>
+        ${radio("rl","averbada","Sim, já está no cartório","O cartório já anotou minha Reserva Legal.")}
+        ${radio("rl","nao_averbada","Existe, mas não registrei ainda","Tenho a mata, mas não passei no cartório.")}
+        ${radio("rl","nao_sei","Não sei dizer","Tudo bem — o assistente te ajuda a descobrir.")}
+        <button class="seein" data-cap="averbada">🔍 Ver como é esse campo no CAR hoje</button></div></div></div>
+    <div class="sub-step"><div class="head"><span class="num">3</span><h3>O que fazer agora</h3></div><div class="bod">
+      <ul class="todo">${rl.status==='deficit'
+        ?`<li><span class="mark">→</span> Faltam <b>${rl.def} ha</b>: dá pra recuperar aos poucos pelo <b>PRA</b>, sem multa surpresa.</li>
+          <li><span class="mark">→</span> Ou compensar com <b>CRA</b>. <button class="seein" data-cap="cra" style="margin-top:6px">🔍 O que é CRA</button></li>`
+        :`<li><span class="mark">→</span> Sua Reserva Legal está <b>em dia</b>. Você pode até vender o excedente como <b>CRA</b>.</li>`}
+        <li><span class="mark">→</span> Responda a pergunta acima e avance. Salvamos seu progresso.</li></ul></div></div>`;
+    bindRadios();
+    requestAnimationFrame(()=>setTimeout(()=>{const b=document.getElementById("bar");if(b)b.style.width=Math.min(100,rl.tem/rl.exig*100)+"%";},300));
+  }
+  else if(f==="Representante"){main.innerHTML=`
+    <p class="eyebrow">Etapa 4 de 7 · Representante</p>
+    <h1 class="title">Quem está fazendo este cadastro?</h1>
+    <p class="sub">No CAR antigo, abrem-se vários campos jurídicos de procuração de uma vez. Vamos com calma: primeiro, só isto.</p>
+    ${radio("rep","sozinho","Sou eu mesmo, o proprietário","Cadastro feito pelo próprio dono da terra.")}
+    ${radio("rep","representante","Alguém me representa","Um filho, contador ou técnico faz por mim — aí pedimos a procuração.")}
+    <button class="seein" data-cap="representante">🔍 Ver como é essa etapa no CAR hoje</button>`;
+    bindRadios();
+  }
+  else if(f==="Geo"){main.innerHTML=`
+    <p class="eyebrow">Etapa 5 de 7 · Geo</p>
+    <span class="autobadge"><span class="pulse"></span>Contorno importado do SIGEF</span>
+    <h1 class="title">Onde fica sua terra, <em>sem desenhar nada.</em></h1>
+    <p class="sub">Esta é a etapa que mais trava produtores: desenhar o mapa vértice a vértice. Como seu imóvel já tem perímetro no SIGEF, trouxemos pronto — em imagem de satélite, dá pra ver a vegetação. Confira.</p>
+    <div id="geoMap" class="detail-map"><div class="map-fallback" style="position:absolute;inset:0;display:grid;place-items:center">Carregando mapa de satélite…</div></div>
+    <div class="msgbox ok"><span class="ic">✓</span><div>Contorno e área conferem com o que está no INCRA. Troque entre Satélite / Sentinel-2 / Mapa no canto do mapa. Se algo estiver errado, você ajusta — mas raramente precisa.</div></div>
+    <button class="seein" data-cap="geo">Ver como é desenhar isso no CAR hoje</button>`;
+    initMap(p,"geoMap");
+  }
+  else if(f==="Alertas e Pendências"){const d=diag(p);const txt={regular:"Tudo regular",pendencias:"Tem pendências",irregular:"Irregular"}[d.conf];
+    const xs=crossref(p);
+    main.innerHTML=`
+    <p class="eyebrow">Etapa 6 de 7 · Alertas e Pendências</p>
+    <h1 class="title">Suas pendências, <em>resolvidas por cruzamento de dados.</em></h1>
+    <p class="sub">Em vez de pedir documentos, a CARtilha cruza as bases públicas oficiais e resolve o que dá — na hora.</p>
+    <span class="seal ${d.conf}"><span class="ic"></span>${txt}</span>
+    <div class="xref-sources">
+      <div class="xsrc" style="animation-delay:.1s"><span class="xs-ic">${ICONS.SNCR}</span><div><b>SNCR</b><small>Cadastro Rural · INCRA</small></div><span class="xs-ck">${BENEF_ICON}</span></div>
+      <div class="xsrc" style="animation-delay:.25s"><span class="xs-ic">${ICONS.SNIF}</span><div><b>SNIF</b><small>Info. Florestais</small></div><span class="xs-ck">${BENEF_ICON}</span></div>
+      <div class="xsrc" style="animation-delay:.4s"><span class="xs-ic">${ICONS.SIGEF}</span><div><b>SIGEF</b><small>Georreferenciamento</small></div><span class="xs-ck">${BENEF_ICON}</span></div>
+      <div class="xsrc" style="animation-delay:.55s"><span class="xs-ic">${ICONS.IBAMA}</span><div><b>IBAMA</b><small>Embargos</small></div><span class="xs-ck">${BENEF_ICON}</span></div>
+    </div>
+    <p class="sub" style="margin:14px 0 0;font-size:14px">Toque em cada item para ver a explicação e os próximos passos.</p>
+    <div class="xref-list">
+      ${xs.map((x,i)=>`<button class="xref-item" data-i="${i}" style="animation-delay:${.7+i*.18}s">
+        <div class="xi-head"><span class="xi-dot ${x.ok?'ok':'warn'}"></span><b>${x.pend}</b><span class="xi-more">ver detalhes →</span></div>
+        <div class="xi-flow"><span class="xi-pill">cruzado com <b>${x.fonte}</b></span><span class="xi-arr">→</span><span class="xi-res">${x.res}</span></div>
+        <div class="xi-benef">${BENEF_ICON} <span><b>Benefício:</b> ${x.benef}</span></div>
+      </button>`).join("")}
+    </div>
+    <button class="seein" data-cap="alertas" style="margin-top:14px">Ver como aparecem as pendências no CAR hoje</button>`;
+    main.querySelectorAll(".xref-item").forEach(b=>b.onclick=()=>openXref(xs[+b.dataset.i]));
+  }
+  else if(f==="Resumo"){const d=diag(p),ben=beneficios(d,p);main.innerHTML=`
+    <p class="eyebrow">Etapa 7 de 7 · Resumo</p>
+    <h1 class="title">Pronto, <em>${userName()||p.proprietario.split(" ")[0]}</em>. Veja o que muda pra você.</h1>
+    <div class="msgbox ok"><span class="ic">✓</span><div>Sua declaração está montada com base nas bases públicas. Confira e confirme.</div></div>
+    <div class="grid2" style="margin-bottom:6px">
+      ${cell("Imóvel",p.nome)}${cell("Município / UF",p.municipio+" / "+p.uf)}
+      ${cell("Área total",p.area+" ha")}${cell("Reserva Legal",d.rl.status==='deficit'?"déficit de "+d.rl.def+" ha":"em dia")}</div>
+    <div class="benefits">
+      <div class="bcol"><h4>Pra você</h4><ul>${ben.ind.map(b=>`<li>${b}</li>`).join("")}</ul></div>
+      <div class="bcol b2"><h4>Pra todo mundo</h4><ul>${ben.col.map(b=>`<li>${b}</li>`).join("")}</ul></div></div>
+    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="confirmar">Confirmar minha declaração</button><button class="btn ghost" id="baixarPdf">⬇ Baixar comprovante (PDF)</button></div>`;
+    document.getElementById("confirmar").onclick=e=>{cadastroCompleto=true;e.target.outerHTML=`<div class="msgbox ok"><span class="ic">🌱</span><div><b>Declaração confirmada.</b> No sistema real, seria enviada ao CAR agora. E você entendeu cada passo — esse era o ponto.</div></div>`;
+      botSay("Parabéns! Cadastro concluído <b>e compreendido</b>. Baixe seu comprovante em PDF aqui ao lado. 📄");};
+    document.getElementById("baixarPdf").onclick=()=>baixarComprovante(p);
+  }
+  bindSeein();narrate();bindCellEdits();
+  if(window.__voiceLive&&window.sendContext&&lastCtxStep!==st.cur){lastCtxStep=st.cur;window.sendContext(stepContext(st.cur));}
+  main.querySelectorAll(".btn-tour").forEach(b=>b.onclick=()=>tourStart(STEPS[st.cur]));
+  if(TOURS[f]&&f!=="Identificação"&&!tourSeen.has(f)&&!window.__voiceLive){tourSeen.add(f);setTimeout(()=>{if(STEPS[st.cur]===f&&!window.__voiceLive)tourStart(f);},850);}
+}
+function cell(k,v){return `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`;}
+function tip(t){return '<span class="tip" tabindex="0" data-tip="'+t+'">i</span>';}
+function ha(){return '<span class="uha" tabindex="0" data-tip="ha = hectare: 10.000 m², quase um campo e meio de futebol.">ha</span>';}
+function bindCellEdits(){main.querySelectorAll(".cell-input").forEach(el=>{el.onchange=()=>{
+  const fld=el.dataset.f;let v=el.value;
+  if(fld==="area"||fld==="nativa")v=Math.max(0,parseFloat(v)||0);
+  if(fld==="uf")v=v.toUpperCase().slice(0,2);
+  if(st.prop){st.prop[fld]=v;curVoiceVars=buildVoiceVars(st.prop);}
+  if(STEPS[st.cur]==="Documentação"){render();botSay("Atualizei e recalculei sua Reserva Legal. ✅");}
+  else if(fld==="bioma"||fld==="area"||fld==="nativa")botSay("Atualizei o dado — o cálculo da Reserva Legal já considera essa mudança. ✅");
+};});}
+function radio(group,val,title,desc){return `<div class="radio" data-g="${group}" data-v="${val}" tabindex="0" role="radio" aria-checked="false"><span class="dot"></span><span class="lbl"><b>${title}</b><span>${desc}</span></span></div>`;}
+function bindRadios(){main.querySelectorAll(".radio").forEach(r=>{
+  const pick=()=>{const g=r.dataset.g;
+    main.querySelectorAll(`.radio[data-g="${g}"]`).forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-checked","false");});
+    r.classList.add("sel");r.setAttribute("aria-checked","true");st[g]=r.dataset.v;
+    const fala=({averbada:"Anotado: Reserva Legal <b>averbada</b>. Marquei o campo equivalente no formulário oficial. ✅",
+      nao_averbada:"Registrei que a mata <b>existe mas não foi averbada</b>. Isso entra no plano de regularização.",
+      nao_sei:"Marquei como <b>a verificar</b>. Você não fica travado por isso.",
+      sozinho:"Perfeito, cadastro <b>como proprietário</b>. Não precisa de procuração. 👍",
+      representante:"Certo. Na sequência eu peço os dados da <b>procuração</b> — só o necessário."})[r.dataset.v];
+    if(fala)botSay(fala);};
+  r.onclick=pick;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}};});}
+function beneficios(d,p){const ind=[],col=["Proteção das nascentes e da água da região","Mais floresta em pé e biodiversidade","Menos carbono no ar (clima)"];
+  if(d.conf==="regular"){ind.push("Crédito rural liberado com CAR regular");if(d.rl.tem>d.rl.exig)ind.push("Pode vender o excedente de mata como CRA");}
+  else{ind.push("Ao regularizar, você destrava o crédito rural");if(d.rl.def>0)ind.push(`Recupere os ${d.rl.def} ha aos poucos pelo PRA, ou compense com CRA`);if(p.embargado)ind.push("Resolver o embargo tira o bloqueio do imóvel");}
+  return{ind,col};}
+
+function skelCell(){return `<div class="cell"><div class="skel" style="height:12px;width:55%"></div><div class="skel" style="height:20px;width:82%;margin-top:9px"></div></div>`;}
+function buscar(v){const dig=(v||"").replace(/\D/g,"");const found=lookupProperty(dig);
+  if(!found){const btn=document.getElementById("buscar");if(btn){btn.textContent="🔎 Buscar meu imóvel";btn.disabled=false;}
+    botSay("Esse CPF não está nesta demonstração. Use um dos botões de exemplo abaixo. 🙂");return;}
+  main.innerHTML=`<p class="eyebrow">Etapa 1 de 7 · Identificação</p>
+    <span class="autobadge"><span class="pulse"></span>Consultando bases públicas (INCRA / SNCR)…</span>
+    <h1 class="title" style="opacity:.45">Localizando seu imóvel…</h1>
+    <div class="grid2">${skelCell()+skelCell()+skelCell()+skelCell()}</div>`;
+  botSay("Consultando as bases públicas pelo seu CPF… 🔎",300);
+  setTimeout(()=>{st.prop=found;st.cur=0;render();},1100);}
+
+document.getElementById("next").onclick=()=>{
+  if(STEPS[st.cur]==="Documentação"&&!st.rl){botSay("Antes de avançar, me responde se sua mata já está no cartório (pergunta 2). É a única coisa que falta. 🙂");return;}
+  if(st.cur<6){st.cur++;render();window.scrollTo({top:0,behavior:"smooth"});}};
+document.getElementById("prev").onclick=()=>{if(st.cur>0){st.cur--;render();window.scrollTo({top:0,behavior:"smooth"});}};
+
+// ---------- tour / coach-marks ----------
+const TOURS={
+ "Identificação":[
+   {sel:'#cpf',title:'Digite só o CPF',text:'Não precisa preencher nome, nascimento nem nome da mãe. Digite o CPF — buscamos o resto nas bases públicas.'},
+   {sel:'.pills',title:'Ou teste com um exemplo',text:'Para conhecer, toque em um dos imóveis de demonstração.'},
+   {sel:'.seein',title:'Compare com o sistema atual',text:'Veja como essa etapa é hoje no CAR — cheia de campos para digitar à mão.'},
+ ],
+ "Imóvel":[
+   {sel:'.autobadge',title:'Preenchido automaticamente',text:'Este selo verde indica que os dados vieram do INCRA (SNCR/SIGEF). Você não digita nada aqui — só confere.'},
+   {sel:'.grid2 .cell:nth-child(1)',title:'Nome do imóvel',text:'É como sua propriedade está registrada no INCRA. Confira se está correto.'},
+   {sel:'.grid2 .cell:nth-child(4)',title:'Área total',text:'Em hectares. É a base do cálculo da sua Reserva Legal na próxima etapa.'},
+   {sel:'.sncr-help',title:'Não conhece "SNCR"? Tudo bem',text:'É o código do INCRA da sua terra. Você não precisa procurar nem saber o que é — já achamos pelo seu CPF. Aqui a gente explica em linguagem simples.'},
+   {sel:'.msgbox',title:'Avisos do imóvel',text:'Aqui aparecem alertas importantes, como a presença de nascente na sua terra.'},
+   {sel:'#next',title:'Avance quando terminar',text:'Conferiu tudo? Clique aqui. Seu progresso fica salvo automaticamente.'},
+ ],
+ "Documentação":[
+   {sel:'.nums',title:'Seus números, já calculados',text:'A lei exige uma porcentagem da sua área em mata nativa. Mostramos o exigido, o que você já tem e o que falta — tudo vindo das bases públicas.'},
+   {sel:'.q-translate .plain',title:'A pergunta, traduzida',text:'O campo confuso do CAR ("Reserva Legal Averbada...") vira uma pergunta simples: sua mata já está registrada em cartório?'},
+   {sel:'.radio',title:'Responda em linguagem de gente',text:'Marque a opção que combina com a sua situação. Nós convertemos isso para o campo técnico do formulário oficial.'},
+   {sel:'[data-cap="averbada"]',title:'Na dúvida, compare',text:'Toque aqui para ver como esse mesmo campo aparece — em juridiquês — no CAR de hoje.'},
+   {sel:'.todo',title:'O que fazer agora',text:'Se faltar mata, mostramos o caminho: recuperar aos poucos pelo PRA ou compensar com CRA, sem multa surpresa.'},
+   {sel:'#next',title:'Avance quando responder',text:'Responda a pergunta acima e clique aqui. Seu progresso fica salvo.'},
+ ],
+};
+const tourSeen=new Set();let tSteps=[],tIdx=0;
+const tLayer=document.getElementById('tourLayer'),tRing=document.getElementById('tourRing'),tCard=document.getElementById('tourCard'),tLine=document.getElementById('tourLine'),tDot=document.getElementById('tourDot');
+function tourStart(name){const s=TOURS[name];if(!s)return;tSteps=s;tIdx=0;tLayer.classList.add('on');tStep();}
+function tourEnd(){tLayer.classList.remove('on');}
+function tStep(){
+  const s=tSteps[tIdx],el=document.querySelector(s.sel);if(!el)return tNext();
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{
+    const r=el.getBoundingClientRect(),pad=6;
+    tRing.style.left=(r.left-pad)+'px';tRing.style.top=(r.top-pad)+'px';tRing.style.width=(r.width+pad*2)+'px';tRing.style.height=(r.height+pad*2)+'px';
+    tCard.innerHTML=`<div class="step-n">Passo ${tIdx+1} de ${tSteps.length}</div><h4>${s.title}</h4><p>${s.text}</p>
+      <div class="tnav"><div class="dots">${tSteps.map((_,i)=>`<i class="${i===tIdx?'on':''}"></i>`).join('')}</div>
+      <div class="tbtns">${tIdx>0?'<button class="prevb" id="tPrev">Anterior</button>':'<button class="skip" id="tSkip">Pular</button>'}<button class="nextb" id="tNextB">${tIdx===tSteps.length-1?'Concluir ✓':'Próximo →'}</button></div></div>`;
+    const cw=tCard.offsetWidth,ch=tCard.offsetHeight,gap=18,vw=innerWidth,vh=innerHeight;let left,top;
+    if(r.bottom+gap+ch<vh){top=r.bottom+gap;left=r.left;}
+    else if(r.top-gap-ch>0){top=r.top-gap-ch;left=r.left;}
+    else if(r.right+gap+cw<vw){top=r.top;left=r.right+gap;}
+    else{top=r.top;left=r.left-cw-gap;}
+    left=Math.max(12,Math.min(left,vw-cw-12));top=Math.max(12,Math.min(top,vh-ch-12));
+    tCard.style.left=left+'px';tCard.style.top=top+'px';
+    const cx=left+cw/2,cy=top+ch/2,tx=r.left+r.width/2,ty=r.top+r.height/2;
+    tLine.setAttribute('x1',cx);tLine.setAttribute('y1',cy);tLine.setAttribute('x2',tx);tLine.setAttribute('y2',ty);
+    tDot.setAttribute('cx',tx);tDot.setAttribute('cy',ty);
+    document.getElementById('tNextB').onclick=tNext;
+    const pv=document.getElementById('tPrev');if(pv)pv.onclick=tPrev;
+    const sk=document.getElementById('tSkip');if(sk)sk.onclick=tourEnd;
+  },230);
+}
+function tNext(){if(tIdx<tSteps.length-1){tIdx++;tStep();}else tourEnd();}
+function tPrev(){if(tIdx>0){tIdx--;tStep();}}
+addEventListener('resize',()=>{if(tLayer.classList.contains('on'))tStep();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tLayer.classList.contains('on'))tourEnd();});
+
+if(CONVAI_AGENT_ID){setTimeout(()=>botSay("Prefere <b>falar</b> em vez de ler? Toque em “Falar com a Aurora” aqui em cima. 🎙",800),2600);}
+
+// ---------- roteamento: login → hub → (listar | cadastrar) ----------
+function route(v){
+  document.getElementById("loginView").classList.toggle("on",v==="login");
+  document.getElementById("hubView").style.display=v==="hub"?"block":"none";
+  document.getElementById("listView").style.display=v==="list"?"block":"none";
+  document.getElementById("detailView").style.display=v==="detail"?"block":"none";
+  document.getElementById("appView").style.display=v==="cadastrar"?"grid":"none";
+  document.getElementById("crumb").style.display=v==="cadastrar"?"block":"none";
+  window.scrollTo({top:0});
+}
+function dtRow(k,v){return `<div class="dt-row"><span class="dt-k">${k}</span><span class="dt-v">${v}</span></div>`;}
+// ---------- cronograma de tratamento + órgãos de apoio ----------
+function cronograma(p){const d=diag(p);const c=[];
+  if(p.embargado)
+    c.push(["Imediato · 0 a 30 dias","Procurar o órgão ambiental estadual (OEMA) para entender o motivo do embargo e o caminho da baixa. Reunir documentos: CCIR, matrícula do imóvel e o número do CAR.","Sem custo · atendimento presencial ou online"]);
+  if(d.rl.def>0){
+    c.push(["Fase 1 · 1 a 3 meses — Adesão ao PRA","Aderir ao Programa de Regularização Ambiental no órgão estadual e assinar o termo de compromisso (PRADA), definindo a área e o método de recuperação dos "+d.rl.def+" ha que faltam.","Sem custo de adesão · pode precisar de projeto técnico"]);
+    c.push(["Fase 2 · 3 a 8 meses — Preparação da área","Isolar/cercar a área contra o gado, controlar formigas-cortadeiras e capim invasor, e escolher o método: plantio de mudas nativas ou condução da regeneração natural.","Custo de cercamento e insumos · oriente-se com a EMATER"]);
+    c.push(["Fase 3 · 8 a 18 meses — Plantio","Plantar espécies nativas da região (cerca de "+Math.max(1,Math.round(d.rl.def/2))+" ha por safra), na densidade recomendada. Registrar a evolução com fotos e localização (GPS).","Mudas + mão de obra · pode haver apoio público"]);
+    c.push(["Fase 4 · 1 a 3 anos — Manutenção","Replantio de falhas, coroamento das mudas e controle de invasoras. Monitoramento anual e relatório de acompanhamento ao órgão ambiental até a área se consolidar.","Mão de obra de manutenção"]);
+    c.push(["Alternativa · a qualquer momento — CRA","Compensar parte ou todo o déficit comprando Cota de Reserva Ambiental (CRA) de outro imóvel do mesmo bioma — caminho mais rápido para a regularidade.","Custo de mercado da CRA"]);
+  }else{
+    c.push(["Contínuo — Conservação","Manter a Reserva Legal e as APPs preservadas; não desmatar; controlar fogo e espécies invasoras.","Sem custo"]);
+    c.push(["Anual — Atualização","Atualizar o CAR, revisar nascentes e matas ciliares e guardar as comprovações.","Sem custo"]);
+  }
+  if(p.nascente)c.push(["APP · nascente — Prioridade","Recuperar/manter 50 metros de mata nativa ao redor da nascente para proteger a água do imóvel.","Mudas + cercamento da faixa de APP"]);
+  return c;}
+const ORGAOS=[
+  ["SICAR / Serviço Florestal Brasileiro","Cadastro e regularização do CAR","car.gov.br"],
+  ["Órgão Ambiental Estadual (OEMA)","Adesão ao PRA e análise do seu CAR","Secretaria/Instituto de Meio Ambiente do seu estado"],
+  ["IBAMA — Linha Verde","Dúvidas e denúncias ambientais","0800 61 8080 · gov.br/ibama"],
+  ["INCRA","Dados fundiários (SNCR / SIGEF)","gov.br/incra"],
+  ["EMATER / ATER","Assistência técnica rural gratuita para recuperação","procure a EMATER do seu estado"],
+];
+// ---------- comprovante em PDF (download) ----------
+function fetchImg(url){return fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);}));}
+function fetchB64(url){return fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(buf=>{let bin="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin);});}
+function svgToPng(url,size){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{try{const iw=img.width||size,ih=img.height||size,sc=size/Math.max(iw,ih),cw=Math.max(1,Math.round(iw*sc)),ch=Math.max(1,Math.round(ih*sc));const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;cv.getContext("2d").drawImage(img,0,0,cw,ch);res({data:cv.toDataURL("image/png"),w:cw,h:ch});}catch(e){rej(e);}};img.onerror=rej;img.src=url;});}
+function arcgisSat(p){const bbox=(p.lon-0.03)+","+(p.lat-0.018)+","+(p.lon+0.03)+","+(p.lat+0.018);
+  return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox="+bbox+"&bboxSR=4326&imageSR=4326&size=500,300&format=jpg&f=image";}
+// desenha a imagem preenchendo a área (cover) SEM esticar, recortando o excesso
+function coverImage(doc,img,x,y,w,h){
+  try{const pr=doc.getImageProperties(img);const s=Math.max(w/pr.width,h/pr.height);const iw=pr.width*s,ih=pr.height*s;
+    doc.saveGraphicsState();doc.rect(x,y,w,h);doc.clip();if(doc.discardPath)doc.discardPath();
+    doc.addImage(img,"JPEG",x+(w-iw)/2,y+(h-ih)/2,iw,ih);doc.restoreGraphicsState();return true;
+  }catch(e){try{const pr=doc.getImageProperties(img);const s=h/pr.height,iw=pr.width*s;
+    doc.setFillColor(12,50,111);doc.rect(x,y,w,h,"F");doc.addImage(img,"JPEG",x+(w-iw)/2,y,iw,h);return true;}catch(_){return false;}}
+}
+async function baixarComprovante(p){
+  if(!window.jspdf){botSay("O gerador de PDF ainda está carregando — tente de novo em 1 segundo. 📄");return;}
+  botSay("Gerando seu comprovante em PDF…",300);
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"pt",format:"a4"});
+  const d=diag(p),t=taxas(p),xs=crossref(p);const W=595,M=40,RM=40;let LM=M,y=46;
+  const imgs=await Promise.all([svgToPng("img/logo.svg",260).catch(()=>null),fetchImg(arcgisSat(p)).catch(()=>null)]);
+  const logo=imgs[0],satImg=imgs[1];
+  let FNT="helvetica";
+  try{const[fr,fb]=await Promise.all([fetchB64("fonts/Raleway-Regular.ttf"),fetchB64("fonts/Raleway-Bold.ttf")]);
+    doc.addFileToVFS("Raleway-Regular.ttf",fr);doc.addFont("Raleway-Regular.ttf","Raleway","normal");
+    doc.addFileToVFS("Raleway-Bold.ttf",fb);doc.addFont("Raleway-Bold.ttf","Raleway","bold");FNT="Raleway";}catch(e){console.warn("Raleway PDF:",e);}
+  function checkPage(){if(y>800){doc.addPage();y=46;LM=M;}}
+  function sec(title){y+=14;checkPage();doc.setFillColor(243,246,253);doc.rect(LM,y-12,W-LM-RM,20,"F");doc.setFont(FNT,"bold");doc.setFontSize(11);doc.setTextColor(19,81,180);doc.text(title,LM+8,y+2);y+=24;doc.setTextColor(40,40,40);doc.setFont(FNT,"normal");doc.setFontSize(10);}
+  function row(k,v){checkPage();doc.setFont(FNT,"bold");doc.text(k+":",M+8,y);doc.setFont(FNT,"normal");doc.text(doc.splitTextToSize(String(v),W-RM-M-180),M+180,y);y+=16;}
+  function para(txt,ind){doc.splitTextToSize(txt,W-LM-RM-16-(ind||0)).forEach(l=>{checkPage();doc.text(l,LM+8+(ind||0),y);y+=14;});}
+  // ===== PÁGINA 1 — header navy + tricolor gov + logo =====
+  doc.setFillColor(12,50,111);doc.rect(0,0,W,92,"F");
+  const seg=W/4;doc.setFillColor(22,136,33);doc.rect(0,92,seg,6,"F");doc.setFillColor(255,205,7);doc.rect(seg,92,seg,6,"F");doc.setFillColor(19,81,180);doc.rect(seg*2,92,seg,6,"F");doc.setFillColor(38,112,232);doc.rect(seg*3,92,seg,6,"F");
+  let tx=M;
+  if(logo){const lh=54,lw=logo.w*(lh/logo.h);try{doc.addImage(logo.data,"PNG",M,19,lw,lh);tx=M+lw+16;}catch(e){}}
+  doc.setTextColor(255,255,255);doc.setFont(FNT,"bold");doc.setFontSize(20);doc.text("Comprovante de Cadastro",tx,44);
+  doc.setFont(FNT,"normal");doc.setFontSize(10);doc.setTextColor(190,210,245);doc.text("CARtilha · Cadastro Ambiental Rural",tx,62);
+  doc.setFontSize(9);doc.text("Emitido em "+new Date().toLocaleString("pt-BR")+" · documento de demonstração",tx,77);
+  doc.setTextColor(40,40,40);y=125;
+  sec("Identificação");
+  row("Proprietário",p.proprietario);row("CPF",fmtCpf(p.cpf));row("Data de nascimento",p.nascimento);row("Nome da mãe",p.nomeMae);
+  sec("Imóvel");
+  row("Nome do imóvel",p.nome);row("Município / UF",p.municipio+" / "+p.uf);row("Coordenadas",p.lat.toFixed(4)+", "+p.lon.toFixed(4));
+  row("Vegetação / bioma",VEG_NOME[p.bioma]);row("Área total",p.area+" ha");row("Mata nativa",p.nativa+" ha");row("Código INCRA (SNCR)",p.sncr);
+  if(satImg){y+=12;checkPage();doc.setFont(FNT,"bold");doc.setFontSize(10);doc.setTextColor(19,81,180);doc.text("Imagem de satélite do local",M+8,y);y+=8;try{doc.addImage(satImg,"JPEG",M+8,y,250,150);}catch(e){}doc.setDrawColor(210,210,210);doc.rect(M+8,y,250,150);y+=160;doc.setTextColor(40,40,40);}
+  sec("Situação ambiental");
+  row("Conformidade",{regular:"Regular",pendencias:"Tem pendências",irregular:"Irregular"}[d.conf]);
+  row("Reserva Legal exigida",d.rl.exig+" ha ("+Math.round(d.rl.perc*100)+"%)");
+  row("Reserva Legal existente",d.rl.tem+" ha");
+  if(d.rl.def>0)row("Déficit de Reserva Legal",d.rl.def+" ha");
+  row("APP",p.nascente?"Nascente — preservar 50 m no entorno":"Não aplicável");
+  row("Embargo",p.embargado?"Vigente":"Nenhum");
+  // ===== PÁGINA 2 — faixa lateral navy + tricolor + logo =====
+  doc.addPage();y=46;LM=190;
+  doc.setFillColor(12,50,111);doc.rect(0,0,160,842,"F");
+  const s2=842/4;doc.setFillColor(22,136,33);doc.rect(160,0,5,s2,"F");doc.setFillColor(255,205,7);doc.rect(160,s2,5,s2,"F");doc.setFillColor(19,81,180);doc.rect(160,s2*2,5,s2,"F");doc.setFillColor(38,112,232);doc.rect(160,s2*3,5,s2,"F");
+  if(logo){const lw=92,lh=logo.h*(lw/logo.w);try{doc.addImage(logo.data,"PNG",34,48,lw,lh);}catch(e){}}
+  doc.setTextColor(255,255,255);doc.setFont(FNT,"bold");doc.setFontSize(17);doc.text(["Plano","de ação"],30,Math.max(170,48+(logo?logo.h*92/logo.w:0)+40));
+  doc.setFont(FNT,"normal");doc.setTextColor(190,210,245);doc.setFontSize(9);doc.splitTextToSize(p.nome,120).forEach((l,i)=>doc.text(l,30,Math.max(230,48+(logo?logo.h*92/logo.w:0)+90)+i*12));
+  doc.setTextColor(40,40,40);doc.setFont(FNT,"normal");doc.setFontSize(10);y=46;
+  sec("Próximos passos recomendados");
+  let pend=xs.filter(x=>!x.ok);
+  if(pend.length){let i=1;pend.forEach(x=>{para(i+". "+x.pend);x.proximos.forEach(s=>para("- "+s,14));i++;});}
+  else para("Seu cadastro está regular. Mantenha o CAR atualizado e a Reserva Legal preservada.");
+  sec("Cronograma de tratamento ambiental");
+  cronograma(p).forEach(c=>{checkPage();doc.setFont(FNT,"bold");doc.setTextColor(19,81,180);doc.splitTextToSize(c[0],W-LM-RM-12).forEach(l=>{checkPage();doc.text(l,LM+8,y);y+=15;});
+    doc.setFont(FNT,"normal");doc.setTextColor(45,45,45);doc.splitTextToSize(c[1],W-LM-RM-16).forEach(l=>{checkPage();doc.text(l,LM+10,y);y+=14;});
+    if(c[2]){doc.setTextColor(120,120,120);doc.setFontSize(9);doc.splitTextToSize("Custo/forma: "+c[2],W-LM-RM-16).forEach(l=>{checkPage();doc.text(l,LM+10,y);y+=12;});doc.setFontSize(10);doc.setTextColor(45,45,45);}y+=8;});
+  sec("Cuidados com a vegetação ("+VEG_NOME[p.bioma]+")");
+  (BIOMA_REC[p.bioma]||BIOMA_REC.demais).forEach(r=>para("- "+r));
+  sec("Taxas e impostos");
+  para("CAR: inscrição gratuita.");
+  para("ITR: Reserva Legal e APP são isentas. Área tributável estimada: "+t.tributavelHa+" ha. ITR anual estimado: ~R$ "+t.itr.toLocaleString("pt-BR")+" (estimativa ilustrativa).");
+  sec("Órgãos e contatos que podem ajudar");
+  ORGAOS.forEach(o=>{checkPage();doc.setFont(FNT,"bold");doc.text("• "+o[0],LM+8,y);y+=14;doc.setFont(FNT,"normal");doc.setTextColor(90,90,90);doc.splitTextToSize(o[1]+" — "+o[2],W-LM-RM-24).forEach(l=>{checkPage();doc.text(l,LM+22,y);y+=14;});doc.setTextColor(40,40,40);y+=3;});
+  y+=12;checkPage();doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text("Documento gerado pela CARtilha (demonstração). Não substitui o comprovante oficial do SICAR/CAR.",LM,y);
+  doc.save("comprovante-CAR-"+p.nome.replace(/\s+/g,"-").toLowerCase()+".pdf");
+  botSay("Pronto! Gerei o comprovante em PDF (com foto de satélite do local) — confira sua pasta de downloads. 📄");
+}
+function circleGeo(lon,lat,radiusKm){const pts=[],n=48,dLat=radiusKm/111,dLon=radiusKm/(111*Math.cos(lat*Math.PI/180));
+  for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;pts.push([lon+dLon*Math.cos(a),lat+dLat*Math.sin(a)]);}
+  return {type:"Feature",geometry:{type:"Polygon",coordinates:[pts]}};}
+function initMap(p,elId){const el=document.getElementById(elId||"detailMap");if(!el)return;
+  if(!window.maplibregl){el.innerHTML='<div class="map-fallback">Mapa indisponível.</div>';return;}
+  try{el.innerHTML="";
+    const style={version:8,
+      sources:{
+        sat:{type:"raster",tileSize:256,attribution:"Esri, Maxar, Earthstar Geographics",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"]},
+        osm:{type:"raster",tileSize:256,attribution:"© OpenStreetMap",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"]},
+        veg:{type:"raster",tileSize:256,attribution:"Sentinel-2 cloudless · EOX",tiles:["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg"]}
+      },
+      layers:[
+        {id:"osm",type:"raster",source:"osm",layout:{visibility:"none"}},
+        {id:"veg",type:"raster",source:"veg",layout:{visibility:"none"}},
+        {id:"sat",type:"raster",source:"sat",layout:{visibility:"visible"}}
+      ]};
+    const map=new maplibregl.Map({container:el,style,center:[p.lon,p.lat],zoom:12});
+    map.addControl(new maplibregl.NavigationControl(),"top-right");
+    setTimeout(()=>map.resize(),200);
+    map.on("load",()=>{
+      new maplibregl.Marker({color:"#FFCD07"}).setLngLat([p.lon,p.lat]).setPopup(new maplibregl.Popup().setHTML("<b>"+p.nome+"</b><br>"+p.municipio+"/"+p.uf)).addTo(map);
+      const km=Math.sqrt((p.area*0.01)/Math.PI);
+      map.addSource("area",{type:"geojson",data:circleGeo(p.lon,p.lat,km)});
+      map.addLayer({id:"area-fill",type:"fill",source:"area",paint:{"fill-color":"#ffffff","fill-opacity":.08}});
+      map.addLayer({id:"area-line",type:"line",source:"area",paint:{"line-color":"#FFCD07","line-width":2.5}});
+    });
+    map.on("error",e=>console.warn("mapa (camada):",e&&e.error));
+    // seletor de camadas (estilo CAR)
+    const c=document.createElement("div");c.className="map-layers";
+    c.innerHTML='<label><input type="radio" name="bm" value="sat" checked> Satélite (ESRI)</label>'+
+                '<label><input type="radio" name="bm" value="veg"> Sentinel-2</label>'+
+                '<label><input type="radio" name="bm" value="osm"> Mapa</label>';
+    el.appendChild(c);
+    c.querySelectorAll("input").forEach(r=>r.onchange=()=>{const v=r.value;
+      map.setLayoutProperty("sat","visibility",v==="sat"?"visible":"none");
+      map.setLayoutProperty("veg","visibility",v==="veg"?"visible":"none");
+      map.setLayoutProperty("osm","visibility",v==="osm"?"visible":"none");});
+  }catch(e){console.error("mapa",e);el.innerHTML='<div class="map-fallback">Não foi possível carregar o mapa.</div>';}}
+function renderDetail(p){const d=diag(p),t=taxas(p);
+  const S={regular:["Tudo regular","regular"],pendencias:["Tem pendências","pendencias"],irregular:["Irregular","irregular"]}[d.conf];
+  const rec=BIOMA_REC[p.bioma]||BIOMA_REC.demais;
+  document.getElementById("detailMain").innerHTML=`
+    <div class="view-head"><div><p class="eyebrow">Meu imóvel</p><h1 class="title" style="margin-top:4px">${p.nome}</h1>
+      <p class="sub" style="margin:4px 0 0">${p.municipio}/${p.uf} · ${p.area} ${ha()} · ${VEG_NOME[p.bioma]}</p></div>
+      <span class="seal ${S[1]}"><span class="ic"></span>${S[0]}</span></div>
+    <div id="detailMap" class="detail-map"><div class="map-fallback" style="position:absolute;inset:0;display:grid;place-items:center">Carregando mapa…</div></div>
+    <div class="dt-grid">
+      <section class="dt-card"><h3>📋 Informações do imóvel</h3><div class="dt-rows">
+        ${dtRow("Proprietário",p.proprietario)}${dtRow("CPF",fmtCpf(p.cpf))}
+        ${dtRow("Área total",p.area+" ha")}${dtRow("Mata nativa",p.nativa+" ha")}
+        ${dtRow("Bioma",VEG_NOME[p.bioma])}${dtRow("Código INCRA (SNCR)",p.sncr)}</div></section>
+      <section class="dt-card"><h3>🌱 Cuidados com a sua vegetação</h3><p style="margin:0 0 8px;color:var(--ink-2);font-size:13.5px">Para ${VEG_NOME[p.bioma]}:</p><ul class="dt-list">${rec.map(r=>`<li>${r}</li>`).join("")}</ul></section>
+      <section class="dt-card"><h3>📜 Normas ambientais</h3><ul class="dt-list">
+        <li><b>Reserva Legal:</b> a lei exige ${Math.round(d.rl.perc*100)}% (${d.rl.exig} ha). Você tem ${d.rl.tem} ha ${d.rl.status==="deficit"?'— <b style="color:var(--red)">faltam '+d.rl.def+' ha</b>.':"— em dia. ✅"}</li>
+        <li><b>APP:</b> ${p.nascente?"há nascente — preserve 50 m de mata ao redor.":"sem curso d'água que exija APP."}</li>
+        <li><b>Embargo:</b> ${p.embargado?'<b style="color:var(--red)">há embargo vigente</b> — regularize para liberar crédito.':"nenhum registrado. ✅"}</li></ul></section>
+      <section class="dt-card"><h3>💰 Taxas e impostos</h3><ul class="dt-list">
+        <li><b>CAR:</b> a inscrição é <b>gratuita</b>.</li>
+        <li><b>ITR:</b> incide só sobre a área tributável. <b>Reserva Legal e APP são isentas</b> — preservar reduz o imposto.</li>
+        <li>Área tributável estimada: <b>${t.tributavelHa} ha</b> (${t.isentaHa} ha isentos de ${p.area} ha).</li>
+        <li>ITR anual estimado: <b>~R$ ${t.itr.toLocaleString("pt-BR")}</b> <span style="color:var(--ink-2)">(estimativa ilustrativa — confirme com seu contador)</span></li>
+        ${d.rl.def>0?'<li><b>CRA:</b> para cobrir o déficit de '+d.rl.def+' ha, dá pra comprar Cota de Reserva Ambiental no mercado.</li>':"<li><b>CRA:</b> sua mata cobre o exigido — excedente pode ser vendido como CRA.</li>"}</ul></section>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="detailEditar">✎ Abrir cadastro deste imóvel</button><button class="btn ghost" id="detailPdf">⬇ Baixar comprovante (PDF)</button></div>`;
+  document.getElementById("detailEditar").onclick=()=>{st.prop=p;st.cur=0;stream.innerHTML="";narrated.clear();route("cadastrar");render();};
+  document.getElementById("detailPdf").onclick=()=>baixarComprovante(p);
+  initMap(p);
+}
+function startCadastro(){st.prop=null;st.cur=0;stream.innerHTML="";narrated.clear();route("cadastrar");render();}
+function renderList(){
+  document.getElementById("listGrid").innerHTML=PROPS.map((p,i)=>{const d=diag(p);
+    const S={regular:["Tudo regular","regular"],pendencias:["Pendências","pendencias"],irregular:["Irregular","irregular"]}[d.conf];
+    return `<button class="list-card" data-i="${i}"><div class="lc-top"><b>${p.nome}</b><span class="seal ${S[1]}"><span class="ic"></span>${S[0]}</span></div>`+
+      `<div class="lc-meta">${p.municipio}/${p.uf} · ${p.area} ha</div>`+
+      `<div class="lc-rl" style="color:${d.rl.status==='deficit'?'var(--red)':'var(--green)'}">${d.rl.status==='deficit'?'Reserva Legal: faltam '+d.rl.def+' ha':'Reserva Legal em dia'}</div></button>`;}).join("");
+  document.querySelectorAll(".list-card").forEach(b=>b.onclick=()=>{route("detail");renderDetail(PROPS[+b.dataset.i]);});
+}
+function userName(){try{return localStorage.getItem("cartilha_nome")||"";}catch(_){return "";}}
+function setHubUser(n){document.getElementById("hubUser").textContent=n||"você";}
+document.getElementById("loginForm").onsubmit=e=>{e.preventDefault();
+  const nm=document.getElementById("nome").value.trim();const em=document.getElementById("email").value.trim();
+  if(!em||!nm)return;
+  try{localStorage.setItem("cartilha_email",em);localStorage.setItem("cartilha_nome",nm);}catch(_){}
+  setHubUser(nm);route("hub");};
+document.getElementById("editNameBtn").onclick=()=>{
+  const h=document.getElementById("hubUser");if(h.tagName==="INPUT")return;const cur=userName()||h.textContent;
+  h.outerHTML=`<input id="hubUser" value="${cur.replace(/"/g,"&quot;")}" style="font:inherit;color:var(--blue);border:1.5px solid var(--blue);border-radius:6px;padding:1px 8px;width:220px;max-width:60vw"/>`;
+  const i=document.getElementById("hubUser");i.focus();i.select&&i.select();
+  const save=()=>{const v=i.value.trim()||cur;try{localStorage.setItem("cartilha_nome",v);}catch(_){}i.outerHTML=`<em id="hubUser">${v}</em>`;};
+  i.addEventListener("keydown",ev=>{if(ev.key==="Enter")save();});i.addEventListener("blur",save);
+};
+document.getElementById("goCadastrar").onclick=startCadastro;
+document.getElementById("listNovo").onclick=startCadastro;
+document.getElementById("goListar").onclick=()=>{renderList();route("list");};
+document.getElementById("listBack").onclick=()=>route("hub");
+document.getElementById("detailBack").onclick=()=>route("list");
+document.getElementById("logoutBtn").onclick=()=>{try{localStorage.removeItem("cartilha_email");}catch(_){}route("login");};
+document.getElementById("crumbHome").onclick=e=>{e.preventDefault();route("hub");};
+
+// ---------- e-mail de cadastro incompleto (Resend) ----------
+let cadastroCompleto=false;
+async function notifyIncomplete(manual){
+  let email=null;try{email=localStorage.getItem("cartilha_email");}catch(_){}
+  if(!email){if(manual)botSay("Entre com seu e-mail primeiro pra eu poder te lembrar. 🙂");return;}
+  if(cadastroCompleto){if(manual)botSay("Seu cadastro já está concluído — sem lembrete necessário. ✅");return;}
+  try{
+    const r=await fetch("/api/send-incomplete",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,
+      body:JSON.stringify({email,nome:userName()||email.split("@")[0],etapa:STEPS[st.cur],link:location.origin})});
+    const d=await r.json().catch(()=>({}));
+    if(manual){
+      if(d.skipped)botSay("Anotei aqui! Mas falta a chave da Resend no servidor pra enviar o e-mail de verdade. ⚙️");
+      else if(d.ok)botSay("Pronto! Te mandei um e-mail pra terminar depois. 📧 Confere a caixa de entrada (e o spam).");
+      else botSay("Não consegui enviar o e-mail agora. ⚠️");
+    }
+  }catch(e){if(manual)botSay("Não consegui falar com o servidor de e-mail. ⚠️");console.error("notify",e);}
+}
+document.getElementById("remindBtn").onclick=()=>notifyIncomplete(true);
+
+render();   // prepara o wizard (fica oculto até abrir Cadastrar)
+(function initView(){let em=null;try{em=localStorage.getItem("cartilha_email");}catch(_){}
+  if(em){setHubUser(userName()||em.split("@")[0]);route("hub");}else route("login");})();
+</script>
+</body>
+</html>
